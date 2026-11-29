@@ -9,14 +9,31 @@ import {
 	type Reading,
 } from "../core/judge";
 import { formatPitch, type Pitch } from "../core/pitch";
+import type { Settings } from "../core/settings";
 import { judgedNote } from "./verdict";
 
-export const JUDGE_HELP =
-	"The microphone is open while you drill with this on. Only the time before each reveal is analysed, and no audio is stored or sent.";
+/** The last sentence of every judge help line. */
+export const NO_AUDIO_KEPT = "No audio is stored or sent.";
 
-/** Shown in place of `JUDGE_HELP` in Tuner, where the checkbox is hidden. */
+/** Shown in Tuner, where the "Judge my playing" checkbox is hidden. */
 export const TUNER_HELP =
 	"The microphone is open while Tuner shows. No audio is stored or sent.";
+
+/** What "Judge my playing" does in the current mode and practice; null in Tuner, which has no checkbox. */
+export function judgeHelp(settings: Settings): string | null {
+	let line: string;
+	if (settings.mode === "tuner") return null;
+	if (settings.mode === "flashcards") {
+		line =
+			"Listens before each reveal and grades the note you play. Off: nothing is graded.";
+	} else if (settings.practice === "single") {
+		line =
+			"Waits on each note until you play it right. Off: moves on after the advance delay.";
+	} else {
+		line = "Scores each note as you play along. Off: play along with no score.";
+	}
+	return `${line} ${NO_AUDIO_KEPT}`;
+}
 
 /** Tuner's prompt while the microphone is open and no note sounds. */
 export const PLAY_A_NOTE = "Play a note";

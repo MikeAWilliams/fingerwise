@@ -36,22 +36,37 @@ export const PRACTICE_LABELS: Record<Practice, string> = {
 	tempo: "Tempo",
 };
 
+/** What each mode does, shown under its name in the Mode set. */
+export const MODE_DESCRIPTIONS: Record<Mode, string> = {
+	flashcards:
+		"A random note appears on the staff. Play it, then see its name and fingering.",
+	song: "Play a whole tune from sheet music, note by note or in time.",
+	tuner: "Play any note to see which note it is and how in tune it is.",
+};
+
+/** What each practice does, shown under its name in the Practice set. */
+export const PRACTICE_DESCRIPTIONS: Record<Practice, string> = {
+	single:
+		"No clock. Each note waits for you, and its fingering shows if you need it.",
+	tempo:
+		"Play in time as the play head moves at the tune's tempo, and get a score.",
+};
+
 /** The line under Single note's advance delay while it is greyed out. */
 export const SINGLE_ADVANCE_NOTE = "Used with the microphone off";
 
-export type SettingsSection =
-	| "cards"
-	| "sound"
-	| "song"
-	| "practice"
-	| "microphone";
+export type SettingsSection = "cards" | "sound" | "song" | "single";
 
-/** The sections Settings shows for the mode, in order; the first one opens. */
+/** The folded sections Settings shows, in order; the first one opens. Tuner has none. */
 export function settingsSections(settings: Settings): SettingsSection[] {
-	if (settings.mode === "tuner") return ["microphone"];
-	return settings.mode === "song"
-		? ["song", "practice", "microphone"]
-		: ["cards", "sound", "microphone"];
+	if (settings.mode === "tuner") return [];
+	if (settings.mode === "flashcards") return ["cards", "sound"];
+	return settings.practice === "single" ? ["song", "single"] : ["song"];
+}
+
+/** The Metronome checkbox shows at the top in Song's Tempo; hidden, it keeps its value. */
+export function metronomeShown(settings: Settings): boolean {
+	return settings.mode === "song" && settings.practice === "tempo";
 }
 
 /** The "Judge my playing" checkbox is hidden in Tuner, where the microphone is always on. */
@@ -59,17 +74,44 @@ export function judgeCheckboxShown(settings: Settings): boolean {
 	return settings.mode !== "tuner";
 }
 
-export type PracticeControl =
+/** The controls that carry a help line in Settings. */
+export type HelpControl =
+	| "revealDelay"
+	| "autoAdvance"
+	| "advanceDelay"
+	| "smartSampling"
+	| "resetProgress"
+	| "playNote"
+	| "soundDelay"
+	| "soundDuration"
+	| "barsPerLine"
 	| "fingeringDelay"
 	| "singleAdvanceDelay"
 	| "metronome"
-	| "scoring";
+	| "tolerance";
 
-/** The controls the Practice section shows for the chosen practice. */
-export function practiceControls(settings: Settings): PracticeControl[] {
-	return settings.practice === "single"
-		? ["fingeringDelay", "singleAdvanceDelay"]
-		: ["metronome", "scoring"];
+/** The help line under each control in its section. */
+export const HELP_LINES: Record<HelpControl, string> = {
+	revealDelay: "Time to play the note before its name and fingering show.",
+	autoAdvance: "Shows the next card on its own after the advance delay.",
+	advanceDelay: "How long a revealed card stays before the next one.",
+	smartSampling: "Notes you miss come up more often.",
+	resetProgress: "Clears the record of which notes you miss.",
+	playNote: "Plays the note after the reveal, so you can check by ear.",
+	soundDelay: "Wait after the reveal before the note plays.",
+	soundDuration: "How long the note sounds.",
+	barsPerLine: "How many bars each line of music holds.",
+	fingeringDelay:
+		"How long a note waits before its fingering shows. A tap shows it sooner.",
+	singleAdvanceDelay: "How long the fingering shows before the next note.",
+	metronome: "A click on every beat.",
+	tolerance:
+		"How far off pitch, in cents, still counts as right. 100¢ is a semitone; lower is stricter.",
+};
+
+/** The id of a control's help line, which its input's `aria-describedby` names. */
+export function helpId(control: HelpControl): string {
+	return `help-${control}`;
 }
 
 /** Single note's advance delay is used with the microphone off, so judging greys it out. */
@@ -77,14 +119,9 @@ export function singleAdvanceDisabled(settings: Settings): boolean {
 	return settings.judgeEnabled;
 }
 
-/** One line of the Practice section's values, shown while it is closed. */
-export function practiceSummary(settings: Settings): string {
-	if (settings.practice === "single") {
-		return `single note, fingering ${formatSeconds(settings.fingeringDelaySeconds)}`;
-	}
-	return settings.judgeEnabled && settings.scoring === "after"
-		? "tempo, scored after the song"
-		: "tempo";
+/** One line of the Single note section's values, shown while it is closed. */
+export function singleNoteSummary(settings: Settings): string {
+	return `fingering ${formatSeconds(settings.fingeringDelaySeconds)}, advance ${formatSeconds(settings.singleAdvanceDelaySeconds)}`;
 }
 
 /** The settings with `value` as the mode, or unchanged when it is not a mode. */
@@ -105,15 +142,25 @@ export function applyPracticeInput(
 /** Asked before progress is cleared. */
 export const RESET_CONFIRM = "Reset progress? This can't be undone.";
 
-/** The Scoring list's choices, in order, with their labels. */
+/** The Scoring set's choices, in order, with their labels. */
 export const SCORING_LABELS: Record<Scoring, string> = {
 	live: "Live feedback",
 	after: "After the song",
 };
 
-/** The Scoring list shows only under Tempo, and needs judging; off, it keeps its value. */
-export function scoringEnabled(settings: Settings): boolean {
-	return settings.judgeEnabled;
+/** What each scoring does, shown under its name in the Scoring set. */
+export const SCORING_DESCRIPTIONS: Record<Scoring, string> = {
+	live: "Colours each note as you play.",
+	after: "Keeps the view clean and scores at the end.",
+};
+
+/** The Scoring set shows at the top in Song's Tempo with judging on; hidden, it keeps its value. */
+export function scoringShown(settings: Settings): boolean {
+	return (
+		settings.mode === "song" &&
+		settings.practice === "tempo" &&
+		settings.judgeEnabled
+	);
 }
 
 /** The settings with `value` as the scoring, or unchanged when it is not "live" or "after". */
@@ -157,14 +204,6 @@ export function cardsSummary(settings: Settings): string {
 export function soundSummary(settings: Settings): string {
 	if (!settings.soundEnabled) return "off";
 	return `on, after ${formatSeconds(settings.soundDelaySeconds)}, for ${formatSeconds(settings.soundDurationSeconds)}`;
-}
-
-/** One line of the Microphone section's values, shown while it is closed. */
-export function micSummary(settings: Settings): string {
-	// Tuner always listens, whatever `judgeEnabled` says.
-	if (settings.mode === "tuner") return `within ${settings.toleranceCents}¢`;
-	if (!settings.judgeEnabled) return "off";
-	return `on, within ${settings.toleranceCents}¢`;
 }
 
 function offered(settings: Settings, lowest: Pitch, highest: Pitch): Pitch[] {

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import alto from "../../data/instruments/ocarina-12-taiwanese.json";
 import {
@@ -14,19 +15,24 @@ import {
 	autoAdvanceNote,
 	cardsSummary,
 	editTiming,
+	HELP_LINES,
+	type HelpControl,
+	helpId,
 	highestOptions,
 	judgeCheckboxShown,
 	lowestOptions,
+	MODE_DESCRIPTIONS,
 	MODE_LABELS,
-	micSummary,
+	metronomeShown,
+	PRACTICE_DESCRIPTIONS,
 	PRACTICE_LABELS,
-	practiceControls,
-	practiceSummary,
+	SCORING_DESCRIPTIONS,
 	SCORING_LABELS,
 	SINGLE_ADVANCE_NOTE,
-	scoringEnabled,
+	scoringShown,
 	settingsSections,
 	singleAdvanceDisabled,
+	singleNoteSummary,
 	smartSamplingDisabled,
 	smartSamplingNote,
 	soundSummary,
@@ -192,17 +198,6 @@ describe("soundSummary", () => {
 	});
 });
 
-describe("micSummary", () => {
-	test("off says off", () => {
-		expect(micSummary(settings("A3", "F5"))).toBe("off");
-	});
-	test("on shows the tolerance", () => {
-		const s = { ...settings("A3", "F5"), judgeEnabled: true };
-		expect(micSummary(s)).toBe("on, within 40¢");
-		expect(micSummary({ ...s, toleranceCents: 12.5 })).toBe("on, within 12.5¢");
-	});
-});
-
 describe("applyBarsPerLineInput", () => {
 	const base = settings("A3", "F5");
 	test("accepts 1 to 4", () => {
@@ -340,11 +335,24 @@ describe("scoring list (F12-S01)", () => {
 		});
 	});
 
-	test("enabled only with judging on (it shows only under Tempo)", () => {
-		expect(scoringEnabled(all)).toBe(true);
+	test("shown only in Tempo with judging on, its value kept when hidden (F20-S05 AC1, AC2)", () => {
+		expect(scoringShown(all)).toBe(true);
 		const s = { ...all, scoring: "after" as const, judgeEnabled: false };
-		expect(scoringEnabled(s)).toBe(false);
+		expect(scoringShown(s)).toBe(false);
 		expect(s.scoring).toBe("after");
+		expect(scoringShown({ ...all, practice: "single" })).toBe(false);
+		expect(scoringShown({ ...all, mode: "flashcards" })).toBe(false);
+		expect(scoringShown({ ...all, mode: "tuner" })).toBe(false);
+	});
+
+	test("descriptions have the labels' keys in order, with the design's text (F20-S05 AC1)", () => {
+		expect(Object.keys(SCORING_DESCRIPTIONS)).toEqual(
+			Object.keys(SCORING_LABELS),
+		);
+		expect(SCORING_DESCRIPTIONS).toEqual({
+			live: "Colours each note as you play.",
+			after: "Keeps the view clean and scores at the end.",
+		});
 	});
 
 	test("a choice is applied, anything else ignored", () => {
@@ -374,37 +382,42 @@ describe("mode and practice (F16-S01)", () => {
 		expect(PRACTICE_LABELS).toEqual({ single: "Single note", tempo: "Tempo" });
 	});
 
-	test("sections by mode, the first one opens (AC2, AC3, AC6, AC8)", () => {
+	// F20-S06 dropped the Microphone and Tempo sections: their settings are at the top.
+	test("sections by mode and practice, the first one opens (F20-S06 AC4, AC5)", () => {
 		expect(settingsSections({ ...base, mode: "flashcards" })).toEqual([
 			"cards",
 			"sound",
-			"microphone",
 		]);
-		expect(settingsSections({ ...base, mode: "song" })).toEqual([
-			"song",
-			"practice",
-			"microphone",
-		]);
+		expect(
+			settingsSections({ ...base, mode: "song", practice: "single" }),
+		).toEqual(["song", "single"]);
+		expect(
+			settingsSections({ ...base, mode: "song", practice: "tempo" }),
+		).toEqual(["song"]);
+		expect(settingsSections({ ...base, mode: "tuner" })).toEqual([]);
 	});
 
-	test("Tuner shows only the Microphone section (F19-S01 AC2)", () => {
-		expect(settingsSections({ ...base, mode: "tuner" })).toEqual([
-			"microphone",
-		]);
+	test("Metronome shows only in Song's Tempo, its value kept when hidden (F20-S06 AC3)", () => {
+		const s = { ...base, metronome: true };
+		expect(metronomeShown({ ...s, mode: "song", practice: "tempo" })).toBe(
+			true,
+		);
+		expect(metronomeShown({ ...s, mode: "song", practice: "single" })).toBe(
+			false,
+		);
+		expect(
+			metronomeShown({ ...s, mode: "flashcards", practice: "tempo" }),
+		).toBe(false);
+		expect(metronomeShown({ ...s, mode: "tuner", practice: "tempo" })).toBe(
+			false,
+		);
+		expect(s.metronome).toBe(true);
 	});
 
 	test("the judge checkbox is hidden only in Tuner (F19-S01 AC2)", () => {
 		expect(judgeCheckboxShown({ ...base, mode: "flashcards" })).toBe(true);
 		expect(judgeCheckboxShown({ ...base, mode: "song" })).toBe(true);
 		expect(judgeCheckboxShown({ ...base, mode: "tuner" })).toBe(false);
-	});
-
-	test("the Microphone summary in Tuner ignores judging (F19-S01 AC2)", () => {
-		for (const judgeEnabled of [false, true]) {
-			expect(micSummary({ ...base, mode: "tuner", judgeEnabled })).toBe(
-				"within 40¢",
-			);
-		}
 	});
 
 	test("the mode input takes tuner, and switching to Tuner and back keeps every field (F19-S01 AC2)", () => {
@@ -420,17 +433,6 @@ describe("mode and practice (F16-S01)", () => {
 			};
 			expect(applyModeInput(applyModeInput(s, "tuner"), start)).toEqual(s);
 		}
-	});
-
-	test("practice controls by practice (AC4)", () => {
-		expect(practiceControls({ ...base, practice: "single" })).toEqual([
-			"fingeringDelay",
-			"singleAdvanceDelay",
-		]);
-		expect(practiceControls({ ...base, practice: "tempo" })).toEqual([
-			"metronome",
-			"scoring",
-		]);
 	});
 
 	test("the mode and practice inputs apply a choice and ignore anything else", () => {
@@ -473,18 +475,85 @@ describe("mode and practice (F16-S01)", () => {
 		expect(SINGLE_ADVANCE_NOTE).toBe("Used with the microphone off");
 	});
 
-	test("the practice summary", () => {
-		expect(practiceSummary({ ...base, practice: "single" })).toBe(
-			"single note, fingering 3 s",
+	test("the Single note summary names no practice (F20-S01 AC6)", () => {
+		expect(singleNoteSummary({ ...base, practice: "single" })).toBe(
+			"fingering 3 s, advance 3 s",
 		);
-		expect(practiceSummary({ ...base, practice: "tempo" })).toBe("tempo");
-		expect(
-			practiceSummary({
-				...base,
-				practice: "tempo",
-				judgeEnabled: true,
-				scoring: "after",
-			}),
-		).toBe("tempo, scored after the song");
+	});
+});
+
+describe("described choices (F20-S01)", () => {
+	const base = settings("A3", "F5");
+
+	test("descriptions have the labels' keys in order, with the design's text", () => {
+		expect(Object.keys(MODE_DESCRIPTIONS)).toEqual(Object.keys(MODE_LABELS));
+		expect(Object.keys(PRACTICE_DESCRIPTIONS)).toEqual(
+			Object.keys(PRACTICE_LABELS),
+		);
+		expect(MODE_DESCRIPTIONS).toEqual({
+			flashcards:
+				"A random note appears on the staff. Play it, then see its name and fingering.",
+			song: "Play a whole tune from sheet music, note by note or in time.",
+			tuner: "Play any note to see which note it is and how in tune it is.",
+		});
+		expect(PRACTICE_DESCRIPTIONS).toEqual({
+			single:
+				"No clock. Each note waits for you, and its fingering shows if you need it.",
+			tempo:
+				"Play in time as the play head moves at the tune's tempo, and get a score.",
+		});
+	});
+});
+
+describe("help lines (F20-S03)", () => {
+	const controls = Object.keys(HELP_LINES) as HelpControl[];
+
+	// F20-S05 moved Scoring's help line into the Scoring set's descriptions.
+	test("thirteen controls with the design's text (AC1, AC2)", () => {
+		expect(HELP_LINES).toEqual({
+			revealDelay: "Time to play the note before its name and fingering show.",
+			autoAdvance: "Shows the next card on its own after the advance delay.",
+			advanceDelay: "How long a revealed card stays before the next one.",
+			smartSampling: "Notes you miss come up more often.",
+			resetProgress: "Clears the record of which notes you miss.",
+			playNote: "Plays the note after the reveal, so you can check by ear.",
+			soundDelay: "Wait after the reveal before the note plays.",
+			soundDuration: "How long the note sounds.",
+			barsPerLine: "How many bars each line of music holds.",
+			fingeringDelay:
+				"How long a note waits before its fingering shows. A tap shows it sooner.",
+			singleAdvanceDelay: "How long the fingering shows before the next note.",
+			metronome: "A click on every beat.",
+			tolerance:
+				"How far off pitch, in cents, still counts as right. 100¢ is a semitone; lower is stricter.",
+		});
+		expect(controls).toHaveLength(13);
+	});
+
+	test("ids are unique and no help line is for lowest, highest, sharps or the song text (AC4)", () => {
+		const ids = controls.map(helpId);
+		expect(new Set(ids).size).toBe(ids.length);
+		expect(helpId("tolerance")).toBe("help-tolerance");
+		for (const control of controls) {
+			expect(control).not.toMatch(/lowest|highest|sharps|song(Text|Abc)/i);
+		}
+	});
+
+	test("Settings.tsx renders each help line and links it, with no title attribute (AC1, AC2, AC5)", () => {
+		const source = readFileSync(
+			new URL("../../src/app/Settings.tsx", import.meta.url),
+			"utf8",
+		);
+		for (const control of controls) {
+			expect(source, control).toContain(`<Help control="${control}" />`);
+			expect(source, control).toContain(
+				`aria-describedby={helpId("${control}")}`,
+			);
+		}
+		expect(source).not.toContain('helpId("scoring")');
+		// `<Section title=…>` is a prop, not the tooltip attribute.
+		expect(source.replace(/<Section\s+title=/g, "<Section ")).not.toMatch(
+			/\btitle=/,
+		);
 	});
 });
