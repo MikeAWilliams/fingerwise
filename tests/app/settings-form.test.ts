@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import alto from "../../data/instruments/ocarina-12-taiwanese.json";
 import {
@@ -14,6 +15,9 @@ import {
 	autoAdvanceNote,
 	cardsSummary,
 	editTiming,
+	HELP_LINES,
+	type HelpControl,
+	helpId,
 	highestOptions,
 	judgeCheckboxShown,
 	lowestOptions,
@@ -561,5 +565,58 @@ describe("microphone section message (F20-S02 AC6)", () => {
 				mode === "tuner",
 			);
 		}
+	});
+});
+
+describe("help lines (F20-S03)", () => {
+	const controls = Object.keys(HELP_LINES) as HelpControl[];
+
+	test("fourteen controls with the design's text (AC1, AC2)", () => {
+		expect(HELP_LINES).toEqual({
+			revealDelay: "Time to play the note before its name and fingering show.",
+			autoAdvance: "Shows the next card on its own after the advance delay.",
+			advanceDelay: "How long a revealed card stays before the next one.",
+			smartSampling: "Notes you miss come up more often.",
+			resetProgress: "Clears the record of which notes you miss.",
+			playNote: "Plays the note after the reveal, so you can check by ear.",
+			soundDelay: "Wait after the reveal before the note plays.",
+			soundDuration: "How long the note sounds.",
+			barsPerLine: "How many bars each line of music holds.",
+			fingeringDelay:
+				"How long a note waits before its fingering shows. A tap shows it sooner.",
+			singleAdvanceDelay: "How long the fingering shows before the next note.",
+			metronome: "A click on every beat.",
+			scoring:
+				"Live feedback colours each note as you play. After the song keeps the view clean and scores at the end.",
+			tolerance:
+				"How far off pitch, in cents, still counts as right. 100¢ is a semitone; lower is stricter.",
+		});
+		expect(controls).toHaveLength(14);
+	});
+
+	test("ids are unique and no help line is for lowest, highest, sharps or the song text (AC4)", () => {
+		const ids = controls.map(helpId);
+		expect(new Set(ids).size).toBe(ids.length);
+		expect(helpId("tolerance")).toBe("help-tolerance");
+		for (const control of controls) {
+			expect(control).not.toMatch(/lowest|highest|sharps|song(Text|Abc)/i);
+		}
+	});
+
+	test("Settings.tsx renders each help line and links it, with no title attribute (AC1, AC2, AC5)", () => {
+		const source = readFileSync(
+			new URL("../../src/app/Settings.tsx", import.meta.url),
+			"utf8",
+		);
+		for (const control of controls) {
+			expect(source, control).toContain(`<Help control="${control}" />`);
+			expect(source, control).toContain(
+				`aria-describedby={helpId("${control}")}`,
+			);
+		}
+		// `<Section title=…>` is a prop, not the tooltip attribute.
+		expect(source.replace(/<Section\s+title=/g, "<Section ")).not.toMatch(
+			/\btitle=/,
+		);
 	});
 });

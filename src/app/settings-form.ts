@@ -83,6 +83,49 @@ export function micSectionHasMessage(
 	return judgeUnavailable && !judgeCheckboxShown(settings);
 }
 
+/** The controls that carry a help line in Settings. */
+export type HelpControl =
+	| "revealDelay"
+	| "autoAdvance"
+	| "advanceDelay"
+	| "smartSampling"
+	| "resetProgress"
+	| "playNote"
+	| "soundDelay"
+	| "soundDuration"
+	| "barsPerLine"
+	| "fingeringDelay"
+	| "singleAdvanceDelay"
+	| "metronome"
+	| "scoring"
+	| "tolerance";
+
+/** The help line under each control in its section. */
+export const HELP_LINES: Record<HelpControl, string> = {
+	revealDelay: "Time to play the note before its name and fingering show.",
+	autoAdvance: "Shows the next card on its own after the advance delay.",
+	advanceDelay: "How long a revealed card stays before the next one.",
+	smartSampling: "Notes you miss come up more often.",
+	resetProgress: "Clears the record of which notes you miss.",
+	playNote: "Plays the note after the reveal, so you can check by ear.",
+	soundDelay: "Wait after the reveal before the note plays.",
+	soundDuration: "How long the note sounds.",
+	barsPerLine: "How many bars each line of music holds.",
+	fingeringDelay:
+		"How long a note waits before its fingering shows. A tap shows it sooner.",
+	singleAdvanceDelay: "How long the fingering shows before the next note.",
+	metronome: "A click on every beat.",
+	scoring:
+		"Live feedback colours each note as you play. After the song keeps the view clean and scores at the end.",
+	tolerance:
+		"How far off pitch, in cents, still counts as right. 100¢ is a semitone; lower is stricter.",
+};
+
+/** The id of a control's help line, which its input's `aria-describedby` names. */
+export function helpId(control: HelpControl): string {
+	return `help-${control}`;
+}
+
 export type PracticeControl =
 	| "fingeringDelay"
 	| "singleAdvanceDelay"

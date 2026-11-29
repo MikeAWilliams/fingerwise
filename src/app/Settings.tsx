@@ -38,6 +38,9 @@ import {
 	autoAdvanceNote,
 	cardsSummary,
 	editTiming,
+	HELP_LINES,
+	type HelpControl,
+	helpId,
 	highestOptions,
 	judgeCheckboxShown,
 	lowestOptions,
@@ -89,6 +92,15 @@ interface SettingsProps {
 	onResetProgress: () => void;
 	/** A passing or emptied text replaces the app's song; a failing text does not call it. */
 	onSong: (state: SongState) => void;
+}
+
+/** A control's help line, always shown, linked from the control by `aria-describedby`. */
+function Help({ control }: { control: HelpControl }) {
+	return (
+		<p class="settings-note" id={helpId(control)}>
+			{HELP_LINES[control]}
+		</p>
+	);
 }
 
 export function Settings({
@@ -293,15 +305,18 @@ export function Settings({
 						max={MAX_DELAY_SECONDS}
 						step="0.5"
 						value={settings.delaySeconds}
+						aria-describedby={helpId("revealDelay")}
 						onInput={(e) =>
 							onChange(applyDelayInput(settings, e.currentTarget.valueAsNumber))
 						}
 					/>
 				</label>
+				<Help control="revealDelay" />
 				<label>
 					<input
 						type="checkbox"
 						checked={settings.autoAdvance}
+						aria-describedby={helpId("autoAdvance")}
 						disabled={autoAdvanceLocked}
 						onChange={(e) => {
 							const result = setAutoAdvance(settings, e.currentTarget.checked);
@@ -310,6 +325,7 @@ export function Settings({
 					/>
 					Auto-advance
 				</label>
+				<Help control="autoAdvance" />
 				{autoAdvanceLocked && (
 					<p class="settings-note">
 						{soundTooLongReason({ ...settings, autoAdvance: true })}
@@ -326,16 +342,19 @@ export function Settings({
 						max={MAX_DELAY_SECONDS}
 						step="0.5"
 						value={settings.advanceDelaySeconds}
+						aria-describedby={helpId("advanceDelay")}
 						onInput={(e) =>
 							edit("advanceDelaySeconds", e.currentTarget.valueAsNumber)
 						}
 					/>
 				</label>
+				<Help control="advanceDelay" />
 				{advanceRejection && <p class="settings-note">{advanceRejection}</p>}
 				<label>
 					<input
 						type="checkbox"
 						checked={settings.smartSampling}
+						aria-describedby={helpId("smartSampling")}
 						disabled={smartSamplingDisabled(settings)}
 						onChange={(e) =>
 							onChange({ ...settings, smartSampling: e.currentTarget.checked })
@@ -343,17 +362,20 @@ export function Settings({
 					/>
 					Use smart sampling
 				</label>
+				<Help control="smartSampling" />
 				{smartSamplingNote(settings) !== null && (
 					<p class="settings-note">{smartSamplingNote(settings)}</p>
 				)}
 				<button
 					type="button"
+					aria-describedby={helpId("resetProgress")}
 					onClick={() => {
 						if (window.confirm(RESET_CONFIRM)) onResetProgress();
 					}}
 				>
 					Reset progress
 				</button>
+				<Help control="resetProgress" />
 			</Section>
 		),
 		sound: (
@@ -366,6 +388,7 @@ export function Settings({
 					<input
 						type="checkbox"
 						checked={settings.soundEnabled}
+						aria-describedby={helpId("playNote")}
 						disabled={soundLocked}
 						onChange={(e) => {
 							const result = setSoundEnabled(settings, e.currentTarget.checked);
@@ -374,6 +397,7 @@ export function Settings({
 					/>
 					Play note
 				</label>
+				<Help control="playNote" />
 				{soundLocked && (
 					<p class="settings-note">
 						{soundTooLongReason({ ...settings, soundEnabled: true })}
@@ -387,12 +411,14 @@ export function Settings({
 						max={MAX_DELAY_SECONDS}
 						step="0.5"
 						value={settings.soundDelaySeconds}
+						aria-describedby={helpId("soundDelay")}
 						disabled={!settings.soundEnabled}
 						onInput={(e) =>
 							edit("soundDelaySeconds", e.currentTarget.valueAsNumber)
 						}
 					/>
 				</label>
+				<Help control="soundDelay" />
 				{rejectionFor("soundDelaySeconds") && (
 					<p class="settings-note">{rejectionFor("soundDelaySeconds")}</p>
 				)}
@@ -404,12 +430,14 @@ export function Settings({
 						max={MAX_DELAY_SECONDS}
 						step="0.5"
 						value={settings.soundDurationSeconds}
+						aria-describedby={helpId("soundDuration")}
 						disabled={!settings.soundEnabled}
 						onInput={(e) =>
 							edit("soundDurationSeconds", e.currentTarget.valueAsNumber)
 						}
 					/>
 				</label>
+				<Help control="soundDuration" />
 				{rejectionFor("soundDurationSeconds") && (
 					<p class="settings-note">{rejectionFor("soundDurationSeconds")}</p>
 				)}
@@ -480,6 +508,7 @@ export function Settings({
 						max={MAX_BARS_PER_LINE}
 						step="1"
 						value={settings.barsPerLine}
+						aria-describedby={helpId("barsPerLine")}
 						onInput={(e) =>
 							onChange(
 								applyBarsPerLineInput(settings, e.currentTarget.valueAsNumber),
@@ -487,6 +516,7 @@ export function Settings({
 						}
 					/>
 				</label>
+				<Help control="barsPerLine" />
 			</Section>
 		),
 		practice: (
@@ -504,6 +534,7 @@ export function Settings({
 								max={MAX_DELAY_SECONDS}
 								step="0.5"
 								value={settings.fingeringDelaySeconds}
+								aria-describedby={helpId("fingeringDelay")}
 								onInput={(e) =>
 									onChange(
 										applyFingeringDelayInput(
@@ -514,6 +545,7 @@ export function Settings({
 								}
 							/>
 						</label>
+						<Help control="fingeringDelay" />
 						<label>
 							Advance delay (seconds)
 							<input
@@ -522,6 +554,7 @@ export function Settings({
 								max={MAX_DELAY_SECONDS}
 								step="0.5"
 								value={settings.singleAdvanceDelaySeconds}
+								aria-describedby={helpId("singleAdvanceDelay")}
 								disabled={singleAdvanceDisabled(settings)}
 								onInput={(e) =>
 									onChange(
@@ -533,6 +566,7 @@ export function Settings({
 								}
 							/>
 						</label>
+						<Help control="singleAdvanceDelay" />
 						{singleAdvanceDisabled(settings) && (
 							<p class="settings-note">{SINGLE_ADVANCE_NOTE}</p>
 						)}
@@ -543,16 +577,19 @@ export function Settings({
 							<input
 								type="checkbox"
 								checked={settings.metronome}
+								aria-describedby={helpId("metronome")}
 								onChange={(e) =>
 									onChange({ ...settings, metronome: e.currentTarget.checked })
 								}
 							/>
 							Metronome
 						</label>
+						<Help control="metronome" />
 						<label>
 							Scoring
 							<select
 								value={settings.scoring}
+								aria-describedby={helpId("scoring")}
 								disabled={!scoringEnabled(settings)}
 								onChange={(e) =>
 									onChange(applyScoringInput(settings, e.currentTarget.value))
@@ -565,6 +602,7 @@ export function Settings({
 								))}
 							</select>
 						</label>
+						<Help control="scoring" />
 					</>
 				)}
 			</Section>
@@ -591,6 +629,7 @@ export function Settings({
 						max={MAX_TOLERANCE_CENTS}
 						step="1"
 						value={settings.toleranceCents}
+						aria-describedby={helpId("tolerance")}
 						onInput={(e) =>
 							onChange(
 								applyToleranceInput(settings, e.currentTarget.valueAsNumber),
@@ -598,6 +637,7 @@ export function Settings({
 						}
 					/>
 				</label>
+				<Help control="tolerance" />
 			</Section>
 		),
 	};
