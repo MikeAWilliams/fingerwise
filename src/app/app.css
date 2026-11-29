@@ -530,6 +530,64 @@ input[type="checkbox"] {
 	gap: 0.75rem;
 }
 
+.settings-choices {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.settings-choices > legend {
+	padding: 0;
+	margin-bottom: 0.5rem;
+	font-size: 1.17rem;
+	font-weight: bold;
+}
+
+.settings .settings-choice {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: start;
+	justify-content: stretch;
+	column-gap: 0.75rem;
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: 44px;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+	border-radius: 0.5rem;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+
+.settings-choice input {
+	grid-row: 1 / span 2;
+	margin: 0.25rem 0 0;
+}
+
+.settings-choice-name {
+	grid-column: 2;
+	font-weight: bold;
+}
+
+.settings-choice .settings-note {
+	grid-column: 2;
+}
+
+.settings .settings-choice:has(input:checked) {
+	padding: calc(0.5rem - 1px) calc(0.75rem - 1px);
+	border: 2px solid currentColor;
+	background: color-mix(in srgb, currentColor 8%, Canvas);
+}
+
+.settings-choice:focus-within {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
 .settings-footer {
 	position: sticky;
 	bottom: 0;

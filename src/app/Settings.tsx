@@ -15,8 +15,6 @@ import {
 	MIN_SOUND_DELAY_SECONDS,
 	MIN_SOUND_DURATION_SECONDS,
 	MIN_TOLERANCE_CENTS,
-	type Mode,
-	type Practice,
 	type Scoring,
 	type Settings as SettingsValue,
 	setAutoAdvance,
@@ -24,6 +22,7 @@ import {
 	setSoundEnabled,
 	soundTooLongReason,
 } from "../core/settings";
+import { ChoiceSet } from "./ChoiceSet";
 import { pickTextFile } from "./file-picker";
 import { JUDGE_HELP, JUDGE_UNAVAILABLE, TUNER_HELP } from "./judge-text";
 import { Section } from "./Section";
@@ -42,9 +41,12 @@ import {
 	highestOptions,
 	judgeCheckboxShown,
 	lowestOptions,
+	MODE_DESCRIPTIONS,
 	MODE_LABELS,
 	micSummary,
+	PRACTICE_DESCRIPTIONS,
 	PRACTICE_LABELS,
+	practiceSectionTitle,
 	practiceSummary,
 	RESET_CONFIRM,
 	SCORING_LABELS,
@@ -180,21 +182,26 @@ export function Settings({
 		}
 	};
 	const modeControl = (
-		<label>
-			Mode
-			<select
+		<>
+			<ChoiceSet
+				legend="Mode"
+				name="mode"
 				value={settings.mode}
-				onChange={(e) =>
-					onChange(applyModeInput(settings, e.currentTarget.value))
-				}
-			>
-				{(Object.keys(MODE_LABELS) as Mode[]).map((value) => (
-					<option key={value} value={value}>
-						{MODE_LABELS[value]}
-					</option>
-				))}
-			</select>
-		</label>
+				labels={MODE_LABELS}
+				descriptions={MODE_DESCRIPTIONS}
+				onChange={(v) => onChange(applyModeInput(settings, v))}
+			/>
+			{settings.mode === "song" && (
+				<ChoiceSet
+					legend="Practice"
+					name="practice"
+					value={settings.practice}
+					labels={PRACTICE_LABELS}
+					descriptions={PRACTICE_DESCRIPTIONS}
+					onChange={(v) => onChange(applyPracticeInput(settings, v))}
+				/>
+			)}
+		</>
 	);
 	const pieces: Record<SettingsSection, JSX.Element> = {
 		cards: (
@@ -463,22 +470,10 @@ export function Settings({
 			</Section>
 		),
 		practice: (
-			<Section title="Practice" summary={practiceSummary(settings)}>
-				<label>
-					Practice
-					<select
-						value={settings.practice}
-						onChange={(e) =>
-							onChange(applyPracticeInput(settings, e.currentTarget.value))
-						}
-					>
-						{(Object.keys(PRACTICE_LABELS) as Practice[]).map((value) => (
-							<option key={value} value={value}>
-								{PRACTICE_LABELS[value]}
-							</option>
-						))}
-					</select>
-				</label>
+			<Section
+				title={practiceSectionTitle(settings)}
+				summary={practiceSummary(settings)}
+			>
 				{settings.practice === "single" ? (
 					<>
 						<label>

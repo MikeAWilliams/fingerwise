@@ -17,10 +17,13 @@ import {
 	highestOptions,
 	judgeCheckboxShown,
 	lowestOptions,
+	MODE_DESCRIPTIONS,
 	MODE_LABELS,
 	micSummary,
+	PRACTICE_DESCRIPTIONS,
 	PRACTICE_LABELS,
 	practiceControls,
+	practiceSectionTitle,
 	practiceSummary,
 	SCORING_LABELS,
 	SINGLE_ADVANCE_NOTE,
@@ -473,18 +476,76 @@ describe("mode and practice (F16-S01)", () => {
 		expect(SINGLE_ADVANCE_NOTE).toBe("Used with the microphone off");
 	});
 
-	test("the practice summary", () => {
+	test("the practice summary names no practice (F20-S01 AC6)", () => {
 		expect(practiceSummary({ ...base, practice: "single" })).toBe(
-			"single note, fingering 3 s",
+			"fingering 3 s, advance 3 s",
 		);
-		expect(practiceSummary({ ...base, practice: "tempo" })).toBe("tempo");
+		const tempo = { ...base, practice: "tempo" as const };
+		expect(practiceSummary({ ...tempo, judgeEnabled: false })).toBe(
+			"metronome off",
+		);
+		expect(
+			practiceSummary({ ...tempo, judgeEnabled: false, metronome: true }),
+		).toBe("metronome on");
 		expect(
 			practiceSummary({
-				...base,
-				practice: "tempo",
+				...tempo,
 				judgeEnabled: true,
+				metronome: false,
+				scoring: "live",
+			}),
+		).toBe("metronome off, live feedback");
+		expect(
+			practiceSummary({
+				...tempo,
+				judgeEnabled: true,
+				metronome: true,
 				scoring: "after",
 			}),
-		).toBe("tempo, scored after the song");
+		).toBe("metronome on, after the song");
+	});
+});
+
+describe("described choices (F20-S01)", () => {
+	const base = settings("A3", "F5");
+
+	test("descriptions have the labels' keys in order, with the design's text", () => {
+		expect(Object.keys(MODE_DESCRIPTIONS)).toEqual(Object.keys(MODE_LABELS));
+		expect(Object.keys(PRACTICE_DESCRIPTIONS)).toEqual(
+			Object.keys(PRACTICE_LABELS),
+		);
+		expect(MODE_DESCRIPTIONS).toEqual({
+			flashcards:
+				"A random note appears on the staff. Play it, then see its name and fingering.",
+			song: "Play a whole tune from sheet music, note by note or in time.",
+			tuner: "Play any note to see which note it is and how in tune it is.",
+		});
+		expect(PRACTICE_DESCRIPTIONS).toEqual({
+			single:
+				"No clock. Each note waits for you, and its fingering shows if you need it.",
+			tempo:
+				"Play in time as the play head moves at the tune's tempo, and get a score.",
+		});
+	});
+
+	test("the Practice section is titled with the practice", () => {
+		expect(practiceSectionTitle({ ...base, practice: "single" })).toBe(
+			"Single note",
+		);
+		expect(practiceSectionTitle({ ...base, practice: "tempo" })).toBe("Tempo");
+	});
+
+	test("sections keep their keys (AC5, AC8)", () => {
+		expect(settingsSections({ ...base, mode: "song" })).toEqual([
+			"song",
+			"practice",
+			"microphone",
+		]);
+		expect(settingsSections({ ...base, mode: "flashcards" })).not.toContain(
+			"practice",
+		);
+		expect(settingsSections({ ...base, mode: "tuner" })).toEqual([
+			"microphone",
+		]);
 	});
 });

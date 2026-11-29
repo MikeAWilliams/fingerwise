@@ -36,6 +36,22 @@ export const PRACTICE_LABELS: Record<Practice, string> = {
 	tempo: "Tempo",
 };
 
+/** What each mode does, shown under its name in the Mode set. */
+export const MODE_DESCRIPTIONS: Record<Mode, string> = {
+	flashcards:
+		"A random note appears on the staff. Play it, then see its name and fingering.",
+	song: "Play a whole tune from sheet music, note by note or in time.",
+	tuner: "Play any note to see which note it is and how in tune it is.",
+};
+
+/** What each practice does, shown under its name in the Practice set. */
+export const PRACTICE_DESCRIPTIONS: Record<Practice, string> = {
+	single:
+		"No clock. Each note waits for you, and its fingering shows if you need it.",
+	tempo:
+		"Play in time as the play head moves at the tune's tempo, and get a score.",
+};
+
 /** The line under Single note's advance delay while it is greyed out. */
 export const SINGLE_ADVANCE_NOTE = "Used with the microphone off";
 
@@ -77,14 +93,20 @@ export function singleAdvanceDisabled(settings: Settings): boolean {
 	return settings.judgeEnabled;
 }
 
+/** The Practice section's title: the chosen practice's name. */
+export function practiceSectionTitle(settings: Settings): string {
+	return PRACTICE_LABELS[settings.practice];
+}
+
 /** One line of the Practice section's values, shown while it is closed. */
 export function practiceSummary(settings: Settings): string {
 	if (settings.practice === "single") {
-		return `single note, fingering ${formatSeconds(settings.fingeringDelaySeconds)}`;
+		return `fingering ${formatSeconds(settings.fingeringDelaySeconds)}, advance ${formatSeconds(settings.singleAdvanceDelaySeconds)}`;
 	}
-	return settings.judgeEnabled && settings.scoring === "after"
-		? "tempo, scored after the song"
-		: "tempo";
+	const metronome = `metronome ${settings.metronome ? "on" : "off"}`;
+	return settings.judgeEnabled
+		? `${metronome}, ${SCORING_LABELS[settings.scoring].toLowerCase()}`
+		: metronome;
 }
 
 /** The settings with `value` as the mode, or unchanged when it is not a mode. */
