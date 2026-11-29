@@ -6,6 +6,8 @@ A practice app for learning ocarina fingerings. It has three modes: **Flashcards
 
 ![fingerwise showing a D4 on the treble staff, with the note name, the 12-hole ocarina fingering and a pitch meter reading "Correct"](docs/images/screenshot.png)
 
+![fingerwise Song mode after playing Mary Had a Little Lamb, with a pitch trace under each note on the staff and an analysis of where the note time went, playing habits and practice spots](docs/images/screenshot2.png)
+
 The first target is the 12-hole ocarina. The design keeps instruments, clefs and staff styles as swappable data and layers so other instruments can be added later.
 
 ## Modes
