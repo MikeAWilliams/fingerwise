@@ -45,12 +45,9 @@ import {
 	lowestOptions,
 	MODE_DESCRIPTIONS,
 	MODE_LABELS,
-	micSectionHasMessage,
-	micSummary,
+	metronomeShown,
 	PRACTICE_DESCRIPTIONS,
 	PRACTICE_LABELS,
-	practiceSectionTitle,
-	practiceSummary,
 	RESET_CONFIRM,
 	SCORING_DESCRIPTIONS,
 	SCORING_LABELS,
@@ -59,6 +56,7 @@ import {
 	scoringShown,
 	settingsSections,
 	singleAdvanceDisabled,
+	singleNoteSummary,
 	smartSamplingDisabled,
 	smartSamplingNote,
 	soundSummary,
@@ -84,7 +82,7 @@ interface SettingsProps {
 	settings: SettingsValue;
 	onChange: (settings: SettingsValue) => void;
 	onClose: () => void;
-	/** The microphone was denied or missing; shown in, and opens, the Microphone section. */
+	/** The microphone was denied or missing; shown in the microphone group at the top. */
 	judgeUnavailable?: boolean;
 	/** The song the app holds and the problems of the saved text, from the load-time parse. */
 	songState: SongState;
@@ -216,23 +214,55 @@ export function Settings({
 			)}
 		</>
 	);
-	const judgeControl = judgeCheckboxShown(settings) && (
-		<div class="settings-judge">
+	const toleranceControl = (
+		<div class="settings-tolerance">
 			<label>
+				Tolerance (¢)
 				<input
-					type="checkbox"
-					checked={settings.judgeEnabled}
-					aria-describedby="judge-help"
-					onChange={(e) =>
-						onChange({ ...settings, judgeEnabled: e.currentTarget.checked })
+					type="number"
+					min={MIN_TOLERANCE_CENTS}
+					max={MAX_TOLERANCE_CENTS}
+					step="1"
+					value={settings.toleranceCents}
+					aria-describedby={helpId("tolerance")}
+					onInput={(e) =>
+						onChange(
+							applyToleranceInput(settings, e.currentTarget.valueAsNumber),
+						)
 					}
 				/>
-				Judge my playing
 			</label>
-			<p class="settings-note" id="judge-help">
-				{judgeHelp(settings)}
-			</p>
+			<Help control="tolerance" />
+		</div>
+	);
+	// The microphone group: the judge checkbox, or in Tuner the Tuner line, then Tolerance.
+	const micControl = (
+		<div class="settings-group">
+			{judgeCheckboxShown(settings) ? (
+				<>
+					<label>
+						<input
+							type="checkbox"
+							checked={settings.judgeEnabled}
+							aria-describedby="judge-help"
+							onChange={(e) =>
+								onChange({
+									...settings,
+									judgeEnabled: e.currentTarget.checked,
+								})
+							}
+						/>
+						Judge my playing
+					</label>
+					<p class="settings-note" id="judge-help">
+						{judgeHelp(settings)}
+					</p>
+				</>
+			) : (
+				<p class="settings-note">{TUNER_HELP}</p>
+			)}
 			{judgeUnavailable && <p class="settings-note">{JUDGE_UNAVAILABLE}</p>}
+			{toleranceControl}
 		</div>
 	);
 	const scoringControl = scoringShown(settings) && (
@@ -244,6 +274,22 @@ export function Settings({
 			descriptions={SCORING_DESCRIPTIONS}
 			onChange={(v) => onChange(applyScoringInput(settings, v))}
 		/>
+	);
+	const metronomeControl = metronomeShown(settings) && (
+		<div class="settings-group">
+			<label>
+				<input
+					type="checkbox"
+					checked={settings.metronome}
+					aria-describedby={helpId("metronome")}
+					onChange={(e) =>
+						onChange({ ...settings, metronome: e.currentTarget.checked })
+					}
+				/>
+				Metronome
+			</label>
+			<Help control="metronome" />
+		</div>
 	);
 	const pieces: Record<SettingsSection, JSX.Element> = {
 		cards: (
@@ -529,123 +575,75 @@ export function Settings({
 				<Help control="barsPerLine" />
 			</Section>
 		),
-		practice: (
+		single: (
 			<Section
-				title={practiceSectionTitle(settings)}
-				summary={practiceSummary(settings)}
+				title={PRACTICE_LABELS.single}
+				summary={singleNoteSummary(settings)}
 			>
-				{settings.practice === "single" ? (
-					<>
-						<label>
-							Fingering delay (seconds)
-							<input
-								type="number"
-								min={MIN_DELAY_SECONDS}
-								max={MAX_DELAY_SECONDS}
-								step="0.5"
-								value={settings.fingeringDelaySeconds}
-								aria-describedby={helpId("fingeringDelay")}
-								onInput={(e) =>
-									onChange(
-										applyFingeringDelayInput(
-											settings,
-											e.currentTarget.valueAsNumber,
-										),
-									)
-								}
-							/>
-						</label>
-						<Help control="fingeringDelay" />
-						<label>
-							Advance delay (seconds)
-							<input
-								type="number"
-								min={MIN_DELAY_SECONDS}
-								max={MAX_DELAY_SECONDS}
-								step="0.5"
-								value={settings.singleAdvanceDelaySeconds}
-								aria-describedby={helpId("singleAdvanceDelay")}
-								disabled={singleAdvanceDisabled(settings)}
-								onInput={(e) =>
-									onChange(
-										applySingleAdvanceDelayInput(
-											settings,
-											e.currentTarget.valueAsNumber,
-										),
-									)
-								}
-							/>
-						</label>
-						<Help control="singleAdvanceDelay" />
-						{singleAdvanceDisabled(settings) && (
-							<p class="settings-note">{SINGLE_ADVANCE_NOTE}</p>
-						)}
-					</>
-				) : (
-					<>
-						<label>
-							<input
-								type="checkbox"
-								checked={settings.metronome}
-								aria-describedby={helpId("metronome")}
-								onChange={(e) =>
-									onChange({ ...settings, metronome: e.currentTarget.checked })
-								}
-							/>
-							Metronome
-						</label>
-						<Help control="metronome" />
-					</>
-				)}
-			</Section>
-		),
-		microphone: (
-			<Section
-				title="Microphone"
-				summary={micSummary(settings)}
-				hasMessage={micSectionHasMessage(settings, judgeUnavailable)}
-			>
-				{!judgeCheckboxShown(settings) && (
-					<>
-						<p class="settings-note">{TUNER_HELP}</p>
-						{judgeUnavailable && (
-							<p class="settings-note">{JUDGE_UNAVAILABLE}</p>
-						)}
-					</>
-				)}
 				<label>
-					Tolerance (¢)
+					Fingering delay (seconds)
 					<input
 						type="number"
-						min={MIN_TOLERANCE_CENTS}
-						max={MAX_TOLERANCE_CENTS}
-						step="1"
-						value={settings.toleranceCents}
-						aria-describedby={helpId("tolerance")}
+						min={MIN_DELAY_SECONDS}
+						max={MAX_DELAY_SECONDS}
+						step="0.5"
+						value={settings.fingeringDelaySeconds}
+						aria-describedby={helpId("fingeringDelay")}
 						onInput={(e) =>
 							onChange(
-								applyToleranceInput(settings, e.currentTarget.valueAsNumber),
+								applyFingeringDelayInput(
+									settings,
+									e.currentTarget.valueAsNumber,
+								),
 							)
 						}
 					/>
 				</label>
-				<Help control="tolerance" />
+				<Help control="fingeringDelay" />
+				<label>
+					Advance delay (seconds)
+					<input
+						type="number"
+						min={MIN_DELAY_SECONDS}
+						max={MAX_DELAY_SECONDS}
+						step="0.5"
+						value={settings.singleAdvanceDelaySeconds}
+						aria-describedby={helpId("singleAdvanceDelay")}
+						disabled={singleAdvanceDisabled(settings)}
+						onInput={(e) =>
+							onChange(
+								applySingleAdvanceDelayInput(
+									settings,
+									e.currentTarget.valueAsNumber,
+								),
+							)
+						}
+					/>
+				</label>
+				<Help control="singleAdvanceDelay" />
+				{singleAdvanceDisabled(settings) && (
+					<p class="settings-note">{SINGLE_ADVANCE_NOTE}</p>
+				)}
 			</Section>
 		),
 	};
+	const sections = settingsSections(settings);
 	return (
 		<section class="settings">
 			<h2>Settings</h2>
 			<div class="settings-top">
 				{modeControl}
-				{judgeControl}
+				{micControl}
 				{scoringControl}
+				{metronomeControl}
 			</div>
-			<div class="settings-sections">
-				{settingsSections(settings).map((name) => (
-					<Fragment key={name}>{pieces[name]}</Fragment>
-				))}
-			</div>
+			{sections.length > 0 && (
+				<div class="settings-sections">
+					{sections.map((name) => (
+						<Fragment key={name}>{pieces[name]}</Fragment>
+					))}
+				</div>
+			)}
 			<div class="settings-footer">
 				<button type="button" onClick={onClose}>
 					Close

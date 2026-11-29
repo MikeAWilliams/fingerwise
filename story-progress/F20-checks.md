@@ -1,6 +1,6 @@
 # F20 checks by hand
 
-Done once at Closing, after all five stories are built. Run `make dev` and open Settings. No playing is needed except one short note in step 5.
+Done once at Closing, after all six stories are built. Run `make dev` and open Settings. No playing is needed except one short note in step 5.
 
 ## 1. The Mode set (S01)
 
@@ -18,9 +18,8 @@ Done once at Closing, after all five stories are built. Run `make dev` and open 
 ## 3. Judge my playing (S02)
 
 - [ ] In Flashcards it is under Mode; in Song under Practice. Its help line matches the mode and changes at once when you switch mode or practice.
-- [ ] In Tuner it is gone, and the Microphone section says the Tuner line.
-- [ ] The Microphone section holds only the tolerance in Flashcards and Song.
-- [ ] Block the microphone in the browser and close and reopen Settings in Flashcards: the "unavailable" notice is under the checkbox and the Microphone section stays closed. In Tuner the notice is in the Microphone section, which is open.
+- [ ] In Tuner it is gone, and the Tuner line shows in its place.
+- [ ] Block the microphone in the browser and close and reopen Settings in Flashcards: the "unavailable" notice is under the checkbox. (Tuner: see 4c.)
 
 ## 4. Help lines (S03)
 
@@ -38,9 +37,16 @@ Done once at Closing, after all five stories are built. Run `make dev` and open 
 
 - [ ] Song, Tempo, judging on: Scoring shows right under the judge help line as its own group, with Live feedback and After the song each described. The chosen one is highlighted.
 - [ ] Turn judging off: Scoring goes at once. Turn it back on: it returns with the same choice. Switch to Single note, Flashcards or Tuner: it is gone.
-- [ ] The Tempo section holds only the metronome; its closed summary is "metronome on" or "metronome off".
 - [ ] Choose After the song, close Settings and play a few notes: the view stays clean and the score comes at the end. Back to Live feedback: the lanes fill as you play.
 - [ ] Is the choice now obvious? Is the top block in Tempo too tall at 360 px?
+
+## 4c. No lonely sections (S06)
+
+- [ ] Flashcards and Song: Tolerance sits in the judge group under the judge line, a little apart, with its help line. It still changes and saves with judging off.
+- [ ] Tuner: under Mode, the Tuner line, then Tolerance. No sections and no divider. Block the microphone and reopen Settings: the unavailable notice shows under the Tuner line.
+- [ ] Song, Tempo: Metronome is its own group last in the top block (after Scoring, or after the judge group with judging off). Below the divider only the Song section.
+- [ ] Song, Single note: no Metronome; the sections are Song and Single note.
+- [ ] Nowhere is there a Microphone or Tempo section.
 
 ## 5. Behaviour unchanged
 

@@ -537,10 +537,19 @@ input[type="checkbox"] {
 	gap: 1.75rem;
 }
 
-.settings-judge {
+/* A group in the top block: a control with its help line and notes, close together. */
+.settings-group {
 	display: flex;
 	flex-direction: column;
 	gap: 0.25rem;
+}
+
+/* Tolerance follows the judge line or the Tuner line, a little apart from it. */
+.settings-tolerance {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin-top: 0.5rem;
 }
 
 /* The folded sections, set apart from the top block by a divider. */

@@ -18,18 +18,19 @@ The choices that decide how the app behaves come first, unfolded, in this order:
 2. **Practice**, in Song mode only (decided 2026-11-29): radio buttons for Single note and Tempo, each with its description, right under Mode. It is no longer a folded section.
 3. **Judge my playing**, in Flashcards and Song (decided 2026-11-29): the checkbox moves out of the Microphone section to here. Its help line says what it does in the current mode and practice, then "No audio is stored or sent." (*default*). It is hidden in Tuner, which always listens, as today.
 4. **Scoring**, in Tempo with Judge my playing on (decided 2026-11-29, at acceptance): radio buttons for Live feedback and After the song, each with its description, right under the judge help line. It is hidden while judging is off, single note is chosen, or the mode is not Song, and keeps its value. It is no longer in the Tempo section.
+5. **Tolerance** and **Metronome** (decided 2026-11-29, at acceptance, [F20-S06](stories/F20-S06-no-lonely-sections.md)): the Microphone and Tempo sections each held one setting, so both sections go. Tolerance joins the judge group, after the judge help line and any unavailable notice; in Tuner it forms a group under Mode with the `TUNER_HELP` line and the unavailable notice. Metronome is its own group after Scoring, in Tempo only. Each keeps its help line.
 
 - The chosen option is marked by its radio dot and by a highlighted border or background (*default*). Colour is never the only sign.
 - The judge help line changes as soon as the mode or practice is changed, so it always describes the selected one.
-- The "judging is unavailable" notice (`JUDGE_UNAVAILABLE`) shows under the checkbox (*default*). In Tuner, which has no checkbox, it stays in the Microphone section as today.
+- The "judging is unavailable" notice (`JUDGE_UNAVAILABLE`) shows under the checkbox (*default*). In Tuner, which has no checkbox, it shows under the Tuner line (F20-S06).
 - Choosing a mode or practice shows its sections at once, as the drop-downs do now, and takes effect when Settings closes, as every setting does.
-- **Room at the top** (decided 2026-11-29, at acceptance): Mode, Practice, Judge my playing and Scoring are each a group with more space between groups than inside them, and a thin divider line separates the top block from the folded sections, so the view does not read as one pile.
+- **Room at the top** (decided 2026-11-29, at acceptance): Mode, Practice, Judge my playing (with Tolerance), Scoring and Metronome are each a group with more space between groups than inside them, and a thin divider line separates the top block from the folded sections, so the view does not read as one pile.
 **The folded sections**
 
 - The sections are as today, with these changes:
-  - Song mode's Practice section is replaced by a section named after the chosen practice, **Single note** or **Tempo** (*default*), holding that practice's settings as today. Its folded summary lists its values without the practice's name: "fingering 3 s, advance 3 s" or "metronome off" (*default* wording). Tempo's summary leaves out the scoring, which shows at the top.
-  - The Microphone section loses the judge checkbox and its help line. In Flashcards and Song it holds the tolerance. Its summary stays as today ("on, within 40¢" or "off") (*default*).
-- The section that opens first is unchanged: Cards in Flashcards, Song in Song, Microphone in Tuner (*default*).
+  - Song mode's Practice section is replaced by a section named after the chosen practice (*default*). Since [F20-S06](stories/F20-S06-no-lonely-sections.md) only **Single note** has one; Tempo's settings are all at the top. Its folded summary lists its values without the practice's name: "fingering 3 s, advance 3 s" (*default* wording).
+  - The Microphone section is gone (F20-S06): the judge checkbox, Tolerance and, in Tuner, the Tuner line are at the top.
+- The folded sections are Cards and Sound in Flashcards; Song, then Single note in Single note; Song alone in Tempo; none in Tuner, which then has no divider. The first one opens, as before (*default*).
 - Settings whose meaning is not obvious get a **help line**: a short line of muted text under the control, always shown, using the `settings-note` look (decided 2026-11-29). There are no hover tooltips and no ⓘ buttons, so the help works the same with touch and with a keyboard, and nothing is hidden behind an extra tap.
 - Existing notes stay and show as they do now, after the help line: Needs Judge my playing, the auto-advance retry note, Used with the microphone off, the sound sum message and the sharps block.
 - The lowest note, highest note, include sharps and the song text box get no new help line. The text box keeps its own.
@@ -91,8 +92,8 @@ This replaces `JUDGE_HELP`, whose "only the time before each reveal is analysed"
 | Song        | Bars per line   | How many bars each line of music holds. |
 | Single note | Fingering delay | How long a note waits before its fingering shows. A tap shows it sooner. |
 | Single note | Advance delay   | How long the fingering shows before the next note. |
-| Tempo       | Metronome       | A click on every beat. |
-| Microphone  | Tolerance       | How far off pitch, in cents, still counts as right. 100¢ is a semitone; lower is stricter. |
+| Top (Tempo) | Metronome       | A click on every beat. |
+| Top         | Tolerance       | How far off pitch, in cents, still counts as right. 100¢ is a semitone; lower is stricter. |
 
 ## Out of scope
 
@@ -128,3 +129,4 @@ In build order (written 2026-11-29). Each story is visible on its own.
 - [F20-S03: Help lines in the sections](stories/F20-S03-help-lines.md)
 - [F20-S04: Room at the top](stories/F20-S04-room-at-the-top.md) (added at acceptance, 2026-11-29)
 - [F20-S05: Scoring at the top](stories/F20-S05-scoring-at-the-top.md) (added at acceptance, 2026-11-29)
+- [F20-S06: No lonely sections](stories/F20-S06-no-lonely-sections.md) (added at acceptance, 2026-11-29)

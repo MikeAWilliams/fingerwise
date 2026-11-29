@@ -23,19 +23,16 @@ import {
 	lowestOptions,
 	MODE_DESCRIPTIONS,
 	MODE_LABELS,
-	micSectionHasMessage,
-	micSummary,
+	metronomeShown,
 	PRACTICE_DESCRIPTIONS,
 	PRACTICE_LABELS,
-	practiceControls,
-	practiceSectionTitle,
-	practiceSummary,
 	SCORING_DESCRIPTIONS,
 	SCORING_LABELS,
 	SINGLE_ADVANCE_NOTE,
 	scoringShown,
 	settingsSections,
 	singleAdvanceDisabled,
+	singleNoteSummary,
 	smartSamplingDisabled,
 	smartSamplingNote,
 	soundSummary,
@@ -198,17 +195,6 @@ describe("soundSummary", () => {
 	});
 	test("off says off", () => {
 		expect(soundSummary(settings("A3", "F5"))).toBe("off");
-	});
-});
-
-describe("micSummary", () => {
-	test("off says off", () => {
-		expect(micSummary(settings("A3", "F5"))).toBe("off");
-	});
-	test("on shows the tolerance", () => {
-		const s = { ...settings("A3", "F5"), judgeEnabled: true };
-		expect(micSummary(s)).toBe("on, within 40¢");
-		expect(micSummary({ ...s, toleranceCents: 12.5 })).toBe("on, within 12.5¢");
 	});
 });
 
@@ -396,37 +382,42 @@ describe("mode and practice (F16-S01)", () => {
 		expect(PRACTICE_LABELS).toEqual({ single: "Single note", tempo: "Tempo" });
 	});
 
-	test("sections by mode, the first one opens (AC2, AC3, AC6, AC8)", () => {
+	// F20-S06 dropped the Microphone and Tempo sections: their settings are at the top.
+	test("sections by mode and practice, the first one opens (F20-S06 AC4, AC5)", () => {
 		expect(settingsSections({ ...base, mode: "flashcards" })).toEqual([
 			"cards",
 			"sound",
-			"microphone",
 		]);
-		expect(settingsSections({ ...base, mode: "song" })).toEqual([
-			"song",
-			"practice",
-			"microphone",
-		]);
+		expect(
+			settingsSections({ ...base, mode: "song", practice: "single" }),
+		).toEqual(["song", "single"]);
+		expect(
+			settingsSections({ ...base, mode: "song", practice: "tempo" }),
+		).toEqual(["song"]);
+		expect(settingsSections({ ...base, mode: "tuner" })).toEqual([]);
 	});
 
-	test("Tuner shows only the Microphone section (F19-S01 AC2)", () => {
-		expect(settingsSections({ ...base, mode: "tuner" })).toEqual([
-			"microphone",
-		]);
+	test("Metronome shows only in Song's Tempo, its value kept when hidden (F20-S06 AC3)", () => {
+		const s = { ...base, metronome: true };
+		expect(metronomeShown({ ...s, mode: "song", practice: "tempo" })).toBe(
+			true,
+		);
+		expect(metronomeShown({ ...s, mode: "song", practice: "single" })).toBe(
+			false,
+		);
+		expect(
+			metronomeShown({ ...s, mode: "flashcards", practice: "tempo" }),
+		).toBe(false);
+		expect(metronomeShown({ ...s, mode: "tuner", practice: "tempo" })).toBe(
+			false,
+		);
+		expect(s.metronome).toBe(true);
 	});
 
 	test("the judge checkbox is hidden only in Tuner (F19-S01 AC2)", () => {
 		expect(judgeCheckboxShown({ ...base, mode: "flashcards" })).toBe(true);
 		expect(judgeCheckboxShown({ ...base, mode: "song" })).toBe(true);
 		expect(judgeCheckboxShown({ ...base, mode: "tuner" })).toBe(false);
-	});
-
-	test("the Microphone summary in Tuner ignores judging (F19-S01 AC2)", () => {
-		for (const judgeEnabled of [false, true]) {
-			expect(micSummary({ ...base, mode: "tuner", judgeEnabled })).toBe(
-				"within 40¢",
-			);
-		}
 	});
 
 	test("the mode input takes tuner, and switching to Tuner and back keeps every field (F19-S01 AC2)", () => {
@@ -442,17 +433,6 @@ describe("mode and practice (F16-S01)", () => {
 			};
 			expect(applyModeInput(applyModeInput(s, "tuner"), start)).toEqual(s);
 		}
-	});
-
-	test("practice controls by practice (AC4)", () => {
-		expect(practiceControls({ ...base, practice: "single" })).toEqual([
-			"fingeringDelay",
-			"singleAdvanceDelay",
-		]);
-		// F20-S05 moved Scoring out of the Tempo section to the top.
-		expect(practiceControls({ ...base, practice: "tempo" })).toEqual([
-			"metronome",
-		]);
 	});
 
 	test("the mode and practice inputs apply a choice and ignore anything else", () => {
@@ -495,33 +475,10 @@ describe("mode and practice (F16-S01)", () => {
 		expect(SINGLE_ADVANCE_NOTE).toBe("Used with the microphone off");
 	});
 
-	test("the practice summary names no practice and no scoring (F20-S01 AC6, F20-S05 AC4)", () => {
-		expect(practiceSummary({ ...base, practice: "single" })).toBe(
+	test("the Single note summary names no practice (F20-S01 AC6)", () => {
+		expect(singleNoteSummary({ ...base, practice: "single" })).toBe(
 			"fingering 3 s, advance 3 s",
 		);
-		const tempo = { ...base, practice: "tempo" as const };
-		expect(practiceSummary({ ...tempo, judgeEnabled: false })).toBe(
-			"metronome off",
-		);
-		expect(
-			practiceSummary({ ...tempo, judgeEnabled: false, metronome: true }),
-		).toBe("metronome on");
-		expect(
-			practiceSummary({
-				...tempo,
-				judgeEnabled: true,
-				metronome: false,
-				scoring: "live",
-			}),
-		).toBe("metronome off");
-		expect(
-			practiceSummary({
-				...tempo,
-				judgeEnabled: true,
-				metronome: true,
-				scoring: "after",
-			}),
-		).toBe("metronome on");
 	});
 });
 
@@ -545,40 +502,6 @@ describe("described choices (F20-S01)", () => {
 			tempo:
 				"Play in time as the play head moves at the tune's tempo, and get a score.",
 		});
-	});
-
-	test("the Practice section is titled with the practice", () => {
-		expect(practiceSectionTitle({ ...base, practice: "single" })).toBe(
-			"Single note",
-		);
-		expect(practiceSectionTitle({ ...base, practice: "tempo" })).toBe("Tempo");
-	});
-
-	test("sections keep their keys (AC5, AC8)", () => {
-		expect(settingsSections({ ...base, mode: "song" })).toEqual([
-			"song",
-			"practice",
-			"microphone",
-		]);
-		expect(settingsSections({ ...base, mode: "flashcards" })).not.toContain(
-			"practice",
-		);
-		expect(settingsSections({ ...base, mode: "tuner" })).toEqual([
-			"microphone",
-		]);
-	});
-});
-
-describe("microphone section message (F20-S02 AC6)", () => {
-	const base = settings("A3", "F5");
-
-	test("only Tuner opens the section for the notice", () => {
-		for (const mode of ["flashcards", "song", "tuner"] as const) {
-			expect(micSectionHasMessage({ ...base, mode }, false)).toBe(false);
-			expect(micSectionHasMessage({ ...base, mode }, true)).toBe(
-				mode === "tuner",
-			);
-		}
 	});
 });
 

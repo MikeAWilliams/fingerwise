@@ -55,32 +55,23 @@ export const PRACTICE_DESCRIPTIONS: Record<Practice, string> = {
 /** The line under Single note's advance delay while it is greyed out. */
 export const SINGLE_ADVANCE_NOTE = "Used with the microphone off";
 
-export type SettingsSection =
-	| "cards"
-	| "sound"
-	| "song"
-	| "practice"
-	| "microphone";
+export type SettingsSection = "cards" | "sound" | "song" | "single";
 
-/** The sections Settings shows for the mode, in order; the first one opens. */
+/** The folded sections Settings shows, in order; the first one opens. Tuner has none. */
 export function settingsSections(settings: Settings): SettingsSection[] {
-	if (settings.mode === "tuner") return ["microphone"];
-	return settings.mode === "song"
-		? ["song", "practice", "microphone"]
-		: ["cards", "sound", "microphone"];
+	if (settings.mode === "tuner") return [];
+	if (settings.mode === "flashcards") return ["cards", "sound"];
+	return settings.practice === "single" ? ["song", "single"] : ["song"];
+}
+
+/** The Metronome checkbox shows at the top in Song's Tempo; hidden, it keeps its value. */
+export function metronomeShown(settings: Settings): boolean {
+	return settings.mode === "song" && settings.practice === "tempo";
 }
 
 /** The "Judge my playing" checkbox is hidden in Tuner, where the microphone is always on. */
 export function judgeCheckboxShown(settings: Settings): boolean {
 	return settings.mode !== "tuner";
-}
-
-/** Only Tuner opens the Microphone section for the unavailable notice; elsewhere it shows under the checkbox. */
-export function micSectionHasMessage(
-	settings: Settings,
-	judgeUnavailable: boolean,
-): boolean {
-	return judgeUnavailable && !judgeCheckboxShown(settings);
 }
 
 /** The controls that carry a help line in Settings. */
@@ -123,34 +114,14 @@ export function helpId(control: HelpControl): string {
 	return `help-${control}`;
 }
 
-export type PracticeControl =
-	| "fingeringDelay"
-	| "singleAdvanceDelay"
-	| "metronome";
-
-/** The controls the Practice section shows for the chosen practice. */
-export function practiceControls(settings: Settings): PracticeControl[] {
-	return settings.practice === "single"
-		? ["fingeringDelay", "singleAdvanceDelay"]
-		: ["metronome"];
-}
-
 /** Single note's advance delay is used with the microphone off, so judging greys it out. */
 export function singleAdvanceDisabled(settings: Settings): boolean {
 	return settings.judgeEnabled;
 }
 
-/** The Practice section's title: the chosen practice's name. */
-export function practiceSectionTitle(settings: Settings): string {
-	return PRACTICE_LABELS[settings.practice];
-}
-
-/** One line of the Practice section's values, shown while it is closed. */
-export function practiceSummary(settings: Settings): string {
-	if (settings.practice === "single") {
-		return `fingering ${formatSeconds(settings.fingeringDelaySeconds)}, advance ${formatSeconds(settings.singleAdvanceDelaySeconds)}`;
-	}
-	return `metronome ${settings.metronome ? "on" : "off"}`;
+/** One line of the Single note section's values, shown while it is closed. */
+export function singleNoteSummary(settings: Settings): string {
+	return `fingering ${formatSeconds(settings.fingeringDelaySeconds)}, advance ${formatSeconds(settings.singleAdvanceDelaySeconds)}`;
 }
 
 /** The settings with `value` as the mode, or unchanged when it is not a mode. */
@@ -233,14 +204,6 @@ export function cardsSummary(settings: Settings): string {
 export function soundSummary(settings: Settings): string {
 	if (!settings.soundEnabled) return "off";
 	return `on, after ${formatSeconds(settings.soundDelaySeconds)}, for ${formatSeconds(settings.soundDurationSeconds)}`;
-}
-
-/** One line of the Microphone section's values, shown while it is closed. */
-export function micSummary(settings: Settings): string {
-	// Tuner always listens, whatever `judgeEnabled` says.
-	if (settings.mode === "tuner") return `within ${settings.toleranceCents}¢`;
-	if (!settings.judgeEnabled) return "off";
-	return `on, within ${settings.toleranceCents}¢`;
 }
 
 function offered(settings: Settings, lowest: Pitch, highest: Pitch): Pitch[] {
