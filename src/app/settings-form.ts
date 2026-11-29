@@ -75,6 +75,14 @@ export function judgeCheckboxShown(settings: Settings): boolean {
 	return settings.mode !== "tuner";
 }
 
+/** Only Tuner opens the Microphone section for the unavailable notice; elsewhere it shows under the checkbox. */
+export function micSectionHasMessage(
+	settings: Settings,
+	judgeUnavailable: boolean,
+): boolean {
+	return judgeUnavailable && !judgeCheckboxShown(settings);
+}
+
 export type PracticeControl =
 	| "fingeringDelay"
 	| "singleAdvanceDelay"

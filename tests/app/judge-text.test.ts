@@ -5,6 +5,8 @@ import {
 	END_OF_SONG,
 	HEARING_NOTHING,
 	hearingText,
+	judgeHelp,
+	NO_AUDIO_KEPT,
 	READOUT_INTERVAL_MS,
 	RETRY_RIGHT,
 	summaryText,
@@ -14,6 +16,7 @@ import type { CoverageResult } from "../../src/core/coverage";
 import { loadInstrument, soundingPitch } from "../../src/core/instrument";
 import type { Reading } from "../../src/core/judge";
 import { type Pitch, parsePitch, toFrequency } from "../../src/core/pitch";
+import type { Settings } from "../../src/core/settings";
 
 const instrument = loadInstrument(alto);
 
@@ -241,4 +244,42 @@ describe("tuningText (F09-S08 AC3)", () => {
 
 test("RETRY_RIGHT is the verdict line for a missed card played right (F18-S03 AC2)", () => {
 	expect(RETRY_RIGHT).toBe("Right, counted as a miss");
+});
+
+describe("judgeHelp (F20-S02)", () => {
+	// judgeHelp reads only mode, practice and nothing else.
+	const base = {
+		mode: "song",
+		practice: "single",
+		judgeEnabled: true,
+	} as Settings;
+
+	test("one line per place, each ending with the audio sentence", () => {
+		expect(NO_AUDIO_KEPT).toBe("No audio is stored or sent.");
+		expect(judgeHelp({ ...base, mode: "flashcards" })).toBe(
+			"Listens before each reveal and grades the note you play. Off: nothing is graded. No audio is stored or sent.",
+		);
+		expect(judgeHelp({ ...base, mode: "song", practice: "single" })).toBe(
+			"Waits on each note until you play it right. Off: moves on after the advance delay. No audio is stored or sent.",
+		);
+		expect(judgeHelp({ ...base, mode: "song", practice: "tempo" })).toBe(
+			"Scores each note as you play along. Off: play along with no score. No audio is stored or sent.",
+		);
+	});
+
+	test("none in Tuner", () => {
+		expect(judgeHelp({ ...base, mode: "tuner" })).toBeNull();
+	});
+
+	test("follows mode and practice, whether judging is on or off", () => {
+		for (const judgeEnabled of [true, false]) {
+			const a = { ...base, judgeEnabled, mode: "song" as const };
+			expect(judgeHelp({ ...a, practice: "single" })).not.toBe(
+				judgeHelp({ ...a, practice: "tempo" }),
+			);
+			expect(judgeHelp({ ...a, mode: "flashcards" })).not.toBe(
+				judgeHelp({ ...a, practice: "single" }),
+			);
+		}
+	});
 });

@@ -19,6 +19,7 @@ import {
 	lowestOptions,
 	MODE_DESCRIPTIONS,
 	MODE_LABELS,
+	micSectionHasMessage,
 	micSummary,
 	PRACTICE_DESCRIPTIONS,
 	PRACTICE_LABELS,
@@ -547,5 +548,18 @@ describe("described choices (F20-S01)", () => {
 		expect(settingsSections({ ...base, mode: "tuner" })).toEqual([
 			"microphone",
 		]);
+	});
+});
+
+describe("microphone section message (F20-S02 AC6)", () => {
+	const base = settings("A3", "F5");
+
+	test("only Tuner opens the section for the notice", () => {
+		for (const mode of ["flashcards", "song", "tuner"] as const) {
+			expect(micSectionHasMessage({ ...base, mode }, false)).toBe(false);
+			expect(micSectionHasMessage({ ...base, mode }, true)).toBe(
+				mode === "tuner",
+			);
+		}
 	});
 });

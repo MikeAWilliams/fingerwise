@@ -24,7 +24,7 @@ import {
 } from "../core/settings";
 import { ChoiceSet } from "./ChoiceSet";
 import { pickTextFile } from "./file-picker";
-import { JUDGE_HELP, JUDGE_UNAVAILABLE, TUNER_HELP } from "./judge-text";
+import { JUDGE_UNAVAILABLE, judgeHelp, TUNER_HELP } from "./judge-text";
 import { Section } from "./Section";
 import {
 	applyBarsPerLineInput,
@@ -43,6 +43,7 @@ import {
 	lowestOptions,
 	MODE_DESCRIPTIONS,
 	MODE_LABELS,
+	micSectionHasMessage,
 	micSummary,
 	PRACTICE_DESCRIPTIONS,
 	PRACTICE_LABELS,
@@ -201,6 +202,25 @@ export function Settings({
 					onChange={(v) => onChange(applyPracticeInput(settings, v))}
 				/>
 			)}
+		</>
+	);
+	const judgeControl = judgeCheckboxShown(settings) && (
+		<>
+			<label>
+				<input
+					type="checkbox"
+					checked={settings.judgeEnabled}
+					aria-describedby="judge-help"
+					onChange={(e) =>
+						onChange({ ...settings, judgeEnabled: e.currentTarget.checked })
+					}
+				/>
+				Judge my playing
+			</label>
+			<p class="settings-note" id="judge-help">
+				{judgeHelp(settings)}
+			</p>
+			{judgeUnavailable && <p class="settings-note">{JUDGE_UNAVAILABLE}</p>}
 		</>
 	);
 	const pieces: Record<SettingsSection, JSX.Element> = {
@@ -553,29 +573,16 @@ export function Settings({
 			<Section
 				title="Microphone"
 				summary={micSummary(settings)}
-				hasMessage={judgeUnavailable}
+				hasMessage={micSectionHasMessage(settings, judgeUnavailable)}
 			>
-				{judgeCheckboxShown(settings) ? (
+				{!judgeCheckboxShown(settings) && (
 					<>
-						<label>
-							<input
-								type="checkbox"
-								checked={settings.judgeEnabled}
-								onChange={(e) =>
-									onChange({
-										...settings,
-										judgeEnabled: e.currentTarget.checked,
-									})
-								}
-							/>
-							Judge my playing
-						</label>
-						<p class="settings-note">{JUDGE_HELP}</p>
+						<p class="settings-note">{TUNER_HELP}</p>
+						{judgeUnavailable && (
+							<p class="settings-note">{JUDGE_UNAVAILABLE}</p>
+						)}
 					</>
-				) : (
-					<p class="settings-note">{TUNER_HELP}</p>
 				)}
-				{judgeUnavailable && <p class="settings-note">{JUDGE_UNAVAILABLE}</p>}
 				<label>
 					Tolerance (¢)
 					<input
@@ -598,6 +605,7 @@ export function Settings({
 		<section class="settings">
 			<h2>Settings</h2>
 			{modeControl}
+			{judgeControl}
 			{settingsSections(settings).map((name) => (
 				<Fragment key={name}>{pieces[name]}</Fragment>
 			))}
