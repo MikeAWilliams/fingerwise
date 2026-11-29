@@ -22,7 +22,7 @@ The choices that decide how the app behaves come first, unfolded, in this order:
 - The judge help line changes as soon as the mode or practice is changed, so it always describes the selected one.
 - The "judging is unavailable" notice (`JUDGE_UNAVAILABLE`) shows under the checkbox (*default*). In Tuner, which has no checkbox, it stays in the Microphone section as today.
 - Choosing a mode or practice shows its sections at once, as the drop-downs do now, and takes effect when Settings closes, as every setting does.
-
+- **Room at the top** (decided 2026-11-29, at acceptance): Mode, Practice and Judge my playing are each a group with more space between groups than inside them, and a thin divider line separates the top block from the folded sections, so the view does not read as one pile.
 **The folded sections**
 
 - The sections are as today, with these changes:
@@ -109,7 +109,7 @@ None. Stored settings are unchanged.
 
 ## Risks and open questions
 
-- **Height.** The top block with three descriptions, two more and the judge help line is about a phone screen tall before the first section. The sections are folded, so the Close button (sticky) stays reachable. If it feels long in review, the descriptions can shorten.
+- **Height.** The top block with three descriptions, two more and the judge help line is about a phone screen tall before the first section. The sections are folded, so the Close button (sticky) stays reachable. If it feels long in review, the descriptions can shorten. In review it felt crowded rather than long, so [F20-S04](stories/F20-S04-room-at-the-top.md) adds space and a divider instead.
 - **The Tempo description promises a score**, which needs Judge my playing. The judge help line right under it says what off does, so the two lines together are true.
 
 ## Stories
@@ -119,3 +119,4 @@ In build order (written 2026-11-29). Each story is visible on its own.
 - [F20-S01: Mode and Practice as described choices](stories/F20-S01-described-choices.md)
 - [F20-S02: Judge my playing at the top](stories/F20-S02-judge-at-the-top.md)
 - [F20-S03: Help lines in the sections](stories/F20-S03-help-lines.md)
+- [F20-S04: Room at the top](stories/F20-S04-room-at-the-top.md) (added at acceptance, 2026-11-29)

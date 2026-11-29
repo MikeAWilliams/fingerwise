@@ -1,6 +1,6 @@
 # F20 checks by hand
 
-Done once at Closing, after all three stories are built. Run `make dev` and open Settings. No playing is needed except one short note in step 5.
+Done once at Closing, after all four stories are built. Run `make dev` and open Settings. No playing is needed except one short note in step 5.
 
 ## 1. The Mode set (S01)
 
@@ -27,6 +27,12 @@ Done once at Closing, after all three stories are built. Run `make dev` and open
 - [ ] Open every section in every mode and practice and read the help lines. Note any that are unclear, wrong or not needed.
 - [ ] Existing notes still show after the help line: turn judging off (Needs Judge my playing under smart sampling), turn it on with auto-advance (the retry note), Single note with judging on (Used with the microphone off).
 - [ ] No tooltip appears on hover anywhere in Settings.
+
+## 4a. Room at the top (S04)
+
+- [ ] In Flashcards and in Song (both practices): Mode, Practice and Judge my playing read as separate groups, and the judge help line sits close under its checkbox.
+- [ ] A thin line separates the top block from the first section, visible but quiet in light and in dark. In Tuner the line sits right under Mode.
+- [ ] Does it still feel crowded? If so, say whether more space or shorter descriptions would help.
 
 ## 5. Behaviour unchanged
 

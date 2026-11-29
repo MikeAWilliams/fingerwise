@@ -217,7 +217,7 @@ export function Settings({
 		</>
 	);
 	const judgeControl = judgeCheckboxShown(settings) && (
-		<>
+		<div class="settings-judge">
 			<label>
 				<input
 					type="checkbox"
@@ -233,7 +233,7 @@ export function Settings({
 				{judgeHelp(settings)}
 			</p>
 			{judgeUnavailable && <p class="settings-note">{JUDGE_UNAVAILABLE}</p>}
-		</>
+		</div>
 	);
 	const pieces: Record<SettingsSection, JSX.Element> = {
 		cards: (
@@ -644,11 +644,15 @@ export function Settings({
 	return (
 		<section class="settings">
 			<h2>Settings</h2>
-			{modeControl}
-			{judgeControl}
-			{settingsSections(settings).map((name) => (
-				<Fragment key={name}>{pieces[name]}</Fragment>
-			))}
+			<div class="settings-top">
+				{modeControl}
+				{judgeControl}
+			</div>
+			<div class="settings-sections">
+				{settingsSections(settings).map((name) => (
+					<Fragment key={name}>{pieces[name]}</Fragment>
+				))}
+			</div>
 			<div class="settings-footer">
 				<button type="button" onClick={onClose}>
 					Close
