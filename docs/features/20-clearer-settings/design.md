@@ -17,16 +17,17 @@ The choices that decide how the app behaves come first, unfolded, in this order:
 1. **Mode** (decided 2026-11-29): a set of radio buttons, not a drop-down list. All three are shown, Flashcards, Song and Tuner, each with its [description](#wording) under its name. The whole option (name and description) is the click or tap target.
 2. **Practice**, in Song mode only (decided 2026-11-29): radio buttons for Single note and Tempo, each with its description, right under Mode. It is no longer a folded section.
 3. **Judge my playing**, in Flashcards and Song (decided 2026-11-29): the checkbox moves out of the Microphone section to here. Its help line says what it does in the current mode and practice, then "No audio is stored or sent." (*default*). It is hidden in Tuner, which always listens, as today.
+4. **Scoring**, in Tempo with Judge my playing on (decided 2026-11-29, at acceptance): radio buttons for Live feedback and After the song, each with its description, right under the judge help line. It is hidden while judging is off, single note is chosen, or the mode is not Song, and keeps its value. It is no longer in the Tempo section.
 
 - The chosen option is marked by its radio dot and by a highlighted border or background (*default*). Colour is never the only sign.
 - The judge help line changes as soon as the mode or practice is changed, so it always describes the selected one.
 - The "judging is unavailable" notice (`JUDGE_UNAVAILABLE`) shows under the checkbox (*default*). In Tuner, which has no checkbox, it stays in the Microphone section as today.
 - Choosing a mode or practice shows its sections at once, as the drop-downs do now, and takes effect when Settings closes, as every setting does.
-- **Room at the top** (decided 2026-11-29, at acceptance): Mode, Practice and Judge my playing are each a group with more space between groups than inside them, and a thin divider line separates the top block from the folded sections, so the view does not read as one pile.
+- **Room at the top** (decided 2026-11-29, at acceptance): Mode, Practice, Judge my playing and Scoring are each a group with more space between groups than inside them, and a thin divider line separates the top block from the folded sections, so the view does not read as one pile.
 **The folded sections**
 
 - The sections are as today, with these changes:
-  - Song mode's Practice section is replaced by a section named after the chosen practice, **Single note** or **Tempo** (*default*), holding that practice's settings as today. Its folded summary lists its values without the practice's name: "fingering 3 s, advance 3 s" or "metronome off, live feedback" (*default* wording).
+  - Song mode's Practice section is replaced by a section named after the chosen practice, **Single note** or **Tempo** (*default*), holding that practice's settings as today. Its folded summary lists its values without the practice's name: "fingering 3 s, advance 3 s" or "metronome off" (*default* wording). Tempo's summary leaves out the scoring, which shows at the top.
   - The Microphone section loses the judge checkbox and its help line. In Flashcards and Song it holds the tolerance. Its summary stays as today ("on, within 40¢" or "off") (*default*).
 - The section that opens first is unchanged: Cards in Flashcards, Song in Song, Microphone in Tuner (*default*).
 - Settings whose meaning is not obvious get a **help line**: a short line of muted text under the control, always shown, using the `settings-note` look (decided 2026-11-29). There are no hover tooltips and no ⓘ buttons, so the help works the same with touch and with a keyboard, and nothing is hidden behind an extra tap.
@@ -58,6 +59,13 @@ All wording is *default*, to be tuned in review.
 | Single note | No clock. Each note waits for you, and its fingering shows if you need it. |
 | Tempo       | Play in time as the play head moves at the tune's tempo, and get a score. |
 
+**Scoring descriptions** (replacing the Scoring help line, 2026-11-29)
+
+| Scoring        | Description |
+| -------------- | ----------- |
+| Live feedback  | Colours each note as you play. |
+| After the song | Keeps the view clean and scores at the end. |
+
 **Judge my playing help line** (each followed by "No audio is stored or sent.")
 
 | Where       | Help line |
@@ -84,7 +92,6 @@ This replaces `JUDGE_HELP`, whose "only the time before each reveal is analysed"
 | Single note | Fingering delay | How long a note waits before its fingering shows. A tap shows it sooner. |
 | Single note | Advance delay   | How long the fingering shows before the next note. |
 | Tempo       | Metronome       | A click on every beat. |
-| Tempo       | Scoring         | Live feedback colours each note as you play. After the song keeps the view clean and scores at the end. |
 | Microphone  | Tolerance       | How far off pitch, in cents, still counts as right. 100¢ is a semitone; lower is stricter. |
 
 ## Out of scope
@@ -120,3 +127,4 @@ In build order (written 2026-11-29). Each story is visible on its own.
 - [F20-S02: Judge my playing at the top](stories/F20-S02-judge-at-the-top.md)
 - [F20-S03: Help lines in the sections](stories/F20-S03-help-lines.md)
 - [F20-S04: Room at the top](stories/F20-S04-room-at-the-top.md) (added at acceptance, 2026-11-29)
+- [F20-S05: Scoring at the top](stories/F20-S05-scoring-at-the-top.md) (added at acceptance, 2026-11-29)

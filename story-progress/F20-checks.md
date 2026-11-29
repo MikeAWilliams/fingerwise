@@ -1,6 +1,6 @@
 # F20 checks by hand
 
-Done once at Closing, after all four stories are built. Run `make dev` and open Settings. No playing is needed except one short note in step 5.
+Done once at Closing, after all five stories are built. Run `make dev` and open Settings. No playing is needed except one short note in step 5.
 
 ## 1. The Mode set (S01)
 
@@ -33,6 +33,14 @@ Done once at Closing, after all four stories are built. Run `make dev` and open 
 - [ ] In Flashcards and in Song (both practices): Mode, Practice and Judge my playing read as separate groups, and the judge help line sits close under its checkbox.
 - [ ] A thin line separates the top block from the first section, visible but quiet in light and in dark. In Tuner the line sits right under Mode.
 - [ ] Does it still feel crowded? If so, say whether more space or shorter descriptions would help.
+
+## 4b. Scoring at the top (S05)
+
+- [ ] Song, Tempo, judging on: Scoring shows right under the judge help line as its own group, with Live feedback and After the song each described. The chosen one is highlighted.
+- [ ] Turn judging off: Scoring goes at once. Turn it back on: it returns with the same choice. Switch to Single note, Flashcards or Tuner: it is gone.
+- [ ] The Tempo section holds only the metronome; its closed summary is "metronome on" or "metronome off".
+- [ ] Choose After the song, close Settings and play a few notes: the view stays clean and the score comes at the end. Back to Live feedback: the lanes fill as you play.
+- [ ] Is the choice now obvious? Is the top block in Tempo too tall at 360 px?
 
 ## 5. Behaviour unchanged
 

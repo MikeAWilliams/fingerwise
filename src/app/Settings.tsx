@@ -15,7 +15,6 @@ import {
 	MIN_SOUND_DELAY_SECONDS,
 	MIN_SOUND_DURATION_SECONDS,
 	MIN_TOLERANCE_CENTS,
-	type Scoring,
 	type Settings as SettingsValue,
 	setAutoAdvance,
 	setIncludeSharps,
@@ -53,10 +52,11 @@ import {
 	practiceSectionTitle,
 	practiceSummary,
 	RESET_CONFIRM,
+	SCORING_DESCRIPTIONS,
 	SCORING_LABELS,
 	type SettingsSection,
 	SINGLE_ADVANCE_NOTE,
-	scoringEnabled,
+	scoringShown,
 	settingsSections,
 	singleAdvanceDisabled,
 	smartSamplingDisabled,
@@ -234,6 +234,16 @@ export function Settings({
 			</p>
 			{judgeUnavailable && <p class="settings-note">{JUDGE_UNAVAILABLE}</p>}
 		</div>
+	);
+	const scoringControl = scoringShown(settings) && (
+		<ChoiceSet
+			legend="Scoring"
+			name="scoring"
+			value={settings.scoring}
+			labels={SCORING_LABELS}
+			descriptions={SCORING_DESCRIPTIONS}
+			onChange={(v) => onChange(applyScoringInput(settings, v))}
+		/>
 	);
 	const pieces: Record<SettingsSection, JSX.Element> = {
 		cards: (
@@ -585,24 +595,6 @@ export function Settings({
 							Metronome
 						</label>
 						<Help control="metronome" />
-						<label>
-							Scoring
-							<select
-								value={settings.scoring}
-								aria-describedby={helpId("scoring")}
-								disabled={!scoringEnabled(settings)}
-								onChange={(e) =>
-									onChange(applyScoringInput(settings, e.currentTarget.value))
-								}
-							>
-								{(Object.keys(SCORING_LABELS) as Scoring[]).map((value) => (
-									<option key={value} value={value}>
-										{SCORING_LABELS[value]}
-									</option>
-								))}
-							</select>
-						</label>
-						<Help control="scoring" />
 					</>
 				)}
 			</Section>
@@ -647,6 +639,7 @@ export function Settings({
 			<div class="settings-top">
 				{modeControl}
 				{judgeControl}
+				{scoringControl}
 			</div>
 			<div class="settings-sections">
 				{settingsSections(settings).map((name) => (

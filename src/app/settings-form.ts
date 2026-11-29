@@ -97,7 +97,6 @@ export type HelpControl =
 	| "fingeringDelay"
 	| "singleAdvanceDelay"
 	| "metronome"
-	| "scoring"
 	| "tolerance";
 
 /** The help line under each control in its section. */
@@ -115,8 +114,6 @@ export const HELP_LINES: Record<HelpControl, string> = {
 		"How long a note waits before its fingering shows. A tap shows it sooner.",
 	singleAdvanceDelay: "How long the fingering shows before the next note.",
 	metronome: "A click on every beat.",
-	scoring:
-		"Live feedback colours each note as you play. After the song keeps the view clean and scores at the end.",
 	tolerance:
 		"How far off pitch, in cents, still counts as right. 100¢ is a semitone; lower is stricter.",
 };
@@ -129,14 +126,13 @@ export function helpId(control: HelpControl): string {
 export type PracticeControl =
 	| "fingeringDelay"
 	| "singleAdvanceDelay"
-	| "metronome"
-	| "scoring";
+	| "metronome";
 
 /** The controls the Practice section shows for the chosen practice. */
 export function practiceControls(settings: Settings): PracticeControl[] {
 	return settings.practice === "single"
 		? ["fingeringDelay", "singleAdvanceDelay"]
-		: ["metronome", "scoring"];
+		: ["metronome"];
 }
 
 /** Single note's advance delay is used with the microphone off, so judging greys it out. */
@@ -154,10 +150,7 @@ export function practiceSummary(settings: Settings): string {
 	if (settings.practice === "single") {
 		return `fingering ${formatSeconds(settings.fingeringDelaySeconds)}, advance ${formatSeconds(settings.singleAdvanceDelaySeconds)}`;
 	}
-	const metronome = `metronome ${settings.metronome ? "on" : "off"}`;
-	return settings.judgeEnabled
-		? `${metronome}, ${SCORING_LABELS[settings.scoring].toLowerCase()}`
-		: metronome;
+	return `metronome ${settings.metronome ? "on" : "off"}`;
 }
 
 /** The settings with `value` as the mode, or unchanged when it is not a mode. */
@@ -178,15 +171,25 @@ export function applyPracticeInput(
 /** Asked before progress is cleared. */
 export const RESET_CONFIRM = "Reset progress? This can't be undone.";
 
-/** The Scoring list's choices, in order, with their labels. */
+/** The Scoring set's choices, in order, with their labels. */
 export const SCORING_LABELS: Record<Scoring, string> = {
 	live: "Live feedback",
 	after: "After the song",
 };
 
-/** The Scoring list shows only under Tempo, and needs judging; off, it keeps its value. */
-export function scoringEnabled(settings: Settings): boolean {
-	return settings.judgeEnabled;
+/** What each scoring does, shown under its name in the Scoring set. */
+export const SCORING_DESCRIPTIONS: Record<Scoring, string> = {
+	live: "Colours each note as you play.",
+	after: "Keeps the view clean and scores at the end.",
+};
+
+/** The Scoring set shows at the top in Song's Tempo with judging on; hidden, it keeps its value. */
+export function scoringShown(settings: Settings): boolean {
+	return (
+		settings.mode === "song" &&
+		settings.practice === "tempo" &&
+		settings.judgeEnabled
+	);
 }
 
 /** The settings with `value` as the scoring, or unchanged when it is not "live" or "after". */

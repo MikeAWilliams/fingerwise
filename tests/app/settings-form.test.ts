@@ -30,9 +30,10 @@ import {
 	practiceControls,
 	practiceSectionTitle,
 	practiceSummary,
+	SCORING_DESCRIPTIONS,
 	SCORING_LABELS,
 	SINGLE_ADVANCE_NOTE,
-	scoringEnabled,
+	scoringShown,
 	settingsSections,
 	singleAdvanceDisabled,
 	smartSamplingDisabled,
@@ -348,11 +349,24 @@ describe("scoring list (F12-S01)", () => {
 		});
 	});
 
-	test("enabled only with judging on (it shows only under Tempo)", () => {
-		expect(scoringEnabled(all)).toBe(true);
+	test("shown only in Tempo with judging on, its value kept when hidden (F20-S05 AC1, AC2)", () => {
+		expect(scoringShown(all)).toBe(true);
 		const s = { ...all, scoring: "after" as const, judgeEnabled: false };
-		expect(scoringEnabled(s)).toBe(false);
+		expect(scoringShown(s)).toBe(false);
 		expect(s.scoring).toBe("after");
+		expect(scoringShown({ ...all, practice: "single" })).toBe(false);
+		expect(scoringShown({ ...all, mode: "flashcards" })).toBe(false);
+		expect(scoringShown({ ...all, mode: "tuner" })).toBe(false);
+	});
+
+	test("descriptions have the labels' keys in order, with the design's text (F20-S05 AC1)", () => {
+		expect(Object.keys(SCORING_DESCRIPTIONS)).toEqual(
+			Object.keys(SCORING_LABELS),
+		);
+		expect(SCORING_DESCRIPTIONS).toEqual({
+			live: "Colours each note as you play.",
+			after: "Keeps the view clean and scores at the end.",
+		});
 	});
 
 	test("a choice is applied, anything else ignored", () => {
@@ -435,9 +449,9 @@ describe("mode and practice (F16-S01)", () => {
 			"fingeringDelay",
 			"singleAdvanceDelay",
 		]);
+		// F20-S05 moved Scoring out of the Tempo section to the top.
 		expect(practiceControls({ ...base, practice: "tempo" })).toEqual([
 			"metronome",
-			"scoring",
 		]);
 	});
 
@@ -481,7 +495,7 @@ describe("mode and practice (F16-S01)", () => {
 		expect(SINGLE_ADVANCE_NOTE).toBe("Used with the microphone off");
 	});
 
-	test("the practice summary names no practice (F20-S01 AC6)", () => {
+	test("the practice summary names no practice and no scoring (F20-S01 AC6, F20-S05 AC4)", () => {
 		expect(practiceSummary({ ...base, practice: "single" })).toBe(
 			"fingering 3 s, advance 3 s",
 		);
@@ -499,7 +513,7 @@ describe("mode and practice (F16-S01)", () => {
 				metronome: false,
 				scoring: "live",
 			}),
-		).toBe("metronome off, live feedback");
+		).toBe("metronome off");
 		expect(
 			practiceSummary({
 				...tempo,
@@ -507,7 +521,7 @@ describe("mode and practice (F16-S01)", () => {
 				metronome: true,
 				scoring: "after",
 			}),
-		).toBe("metronome on, after the song");
+		).toBe("metronome on");
 	});
 });
 
@@ -571,7 +585,8 @@ describe("microphone section message (F20-S02 AC6)", () => {
 describe("help lines (F20-S03)", () => {
 	const controls = Object.keys(HELP_LINES) as HelpControl[];
 
-	test("fourteen controls with the design's text (AC1, AC2)", () => {
+	// F20-S05 moved Scoring's help line into the Scoring set's descriptions.
+	test("thirteen controls with the design's text (AC1, AC2)", () => {
 		expect(HELP_LINES).toEqual({
 			revealDelay: "Time to play the note before its name and fingering show.",
 			autoAdvance: "Shows the next card on its own after the advance delay.",
@@ -586,12 +601,10 @@ describe("help lines (F20-S03)", () => {
 				"How long a note waits before its fingering shows. A tap shows it sooner.",
 			singleAdvanceDelay: "How long the fingering shows before the next note.",
 			metronome: "A click on every beat.",
-			scoring:
-				"Live feedback colours each note as you play. After the song keeps the view clean and scores at the end.",
 			tolerance:
 				"How far off pitch, in cents, still counts as right. 100¢ is a semitone; lower is stricter.",
 		});
-		expect(controls).toHaveLength(14);
+		expect(controls).toHaveLength(13);
 	});
 
 	test("ids are unique and no help line is for lowest, highest, sharps or the song text (AC4)", () => {
@@ -614,6 +627,7 @@ describe("help lines (F20-S03)", () => {
 				`aria-describedby={helpId("${control}")}`,
 			);
 		}
+		expect(source).not.toContain('helpId("scoring")');
 		// `<Section title=…>` is a prop, not the tooltip attribute.
 		expect(source.replace(/<Section\s+title=/g, "<Section ")).not.toMatch(
 			/\btitle=/,
