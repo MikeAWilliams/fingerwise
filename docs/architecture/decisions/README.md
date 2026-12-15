@@ -25,5 +25,6 @@ A short record of a decision: the context, what was chosen, what was rejected, a
 | [0012](0012-two-practice-modes.md) | Two practice modes, flashcards and song; songs no longer set the card order | accepted ("two modes" superseded by 0014) |
 | [0013](0013-dropped-tunes-from-a-file.md) | Tunes that fail in a loaded file are kept as dropped tunes, music removed | accepted |
 | [0014](0014-tuner-mode.md) | A third mode, Tuner, that shows whatever note is played | accepted |
+| [0015](0015-note-spelling-follows-the-key.md) | A drilled key sets the key signature and note spelling; pitch is unchanged | accepted |
 
 Open questions are tracked under "Risks and open questions" in each feature design in [`../../features/`](../../features/).
