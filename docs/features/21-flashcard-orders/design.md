@@ -47,7 +47,7 @@ Ranges are written pitch. The minors are natural minors.
 
 **Which other settings apply**
 
-- **Up and down** follows the note range and Include sharps. Notes have no key and are spelled with sharps.
+- **Up and down** follows the note range and Include sharps. Notes have no key and are spelled with sharps. [F22](../22-flat-cards/design.md) later spells the way down with flats.
 - **Scale** ignores both; they are hidden and keep their values.
 - **Smart sampling** is hidden in both and keeps its value. No priority is shown on the card.
 - Grades are recorded as they are with random cards: only while Judge my playing and the stored smart sampling setting are both on.
