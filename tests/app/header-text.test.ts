@@ -403,3 +403,22 @@ describe("Flashcards title (F21-S01 AC2, AC8)", () => {
 		);
 	});
 });
+
+describe("Scale title (F21-S02 AC6)", () => {
+	test("each scale's name; nothing while Settings is open", () => {
+		const scale: Settings = { ...flashcards, order: "scale" };
+		expect(headerSong({ ...scale, scale: "c-major" }, null, false).title).toBe(
+			"C major",
+		);
+		expect(headerSong({ ...scale, scale: "a-minor" }, null, false).title).toBe(
+			"A minor",
+		);
+		expect(headerSong({ ...scale, scale: "d-major" }, null, false).title).toBe(
+			"D major",
+		);
+		expect(headerSong({ ...scale, scale: "e-minor" }, null, false).title).toBe(
+			"E minor",
+		);
+		expect(headerSong(scale, null, true).title).toBeNull();
+	});
+});

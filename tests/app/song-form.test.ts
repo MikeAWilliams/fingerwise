@@ -41,6 +41,7 @@ const SETTINGS: Settings = {
 	toleranceCents: 40,
 	mode: "flashcards",
 	order: "random",
+	scale: "c-major",
 	practice: "single",
 	fingeringDelaySeconds: 3,
 	singleAdvanceDelaySeconds: 3,

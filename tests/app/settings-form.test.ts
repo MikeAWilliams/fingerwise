@@ -10,6 +10,7 @@ import {
 	applyModeInput,
 	applyOrderInput,
 	applyPracticeInput,
+	applyScaleInput,
 	applyScoringInput,
 	applySingleAdvanceDelayInput,
 	applyToleranceInput,
@@ -29,9 +30,13 @@ import {
 	ORDER_LABELS,
 	PRACTICE_DESCRIPTIONS,
 	PRACTICE_LABELS,
+	rangeShown,
+	SCALE_LABELS,
 	SCORING_DESCRIPTIONS,
 	SCORING_LABELS,
 	SINGLE_ADVANCE_NOTE,
+	scaleOptionLabel,
+	scaleShown,
 	scoringShown,
 	settingsSections,
 	singleAdvanceDisabled,
@@ -72,6 +77,7 @@ function settings(
 		toleranceCents: 40,
 		mode: "flashcards",
 		order: "random",
+		scale: "c-major",
 		practice: "single",
 		fingeringDelaySeconds: 3,
 		singleAdvanceDelaySeconds: 3,
@@ -570,12 +576,14 @@ describe("Order set (F21-S01)", () => {
 		expect(ORDER_LABELS).toEqual({
 			random: "Random",
 			"up-down": "Up and down",
+			scale: "Scale",
 		});
 		expect(Object.keys(ORDER_DESCRIPTIONS)).toEqual(Object.keys(ORDER_LABELS));
 		expect(ORDER_DESCRIPTIONS).toEqual({
 			random: "Notes from your range in no fixed order.",
 			"up-down":
 				"Every note in your range, from the lowest to the highest and back.",
+			scale: "One octave of a scale, up and back, with its key signature.",
 		});
 	});
 
@@ -584,7 +592,7 @@ describe("Order set (F21-S01)", () => {
 		expect(applyOrderInput({ ...base, order: "up-down" }, "random").order).toBe(
 			"random",
 		);
-		expect(applyOrderInput(base, "scale")).toBe(base);
+		expect(applyOrderInput(base, "spiral")).toBe(base);
 	});
 
 	test("smart sampling shows only with Random, its value kept when hidden (AC7)", () => {
@@ -592,5 +600,52 @@ describe("Order set (F21-S01)", () => {
 		expect(smartSamplingShown({ ...on, order: "random" })).toBe(true);
 		expect(smartSamplingShown({ ...on, order: "up-down" })).toBe(false);
 		expect(applyOrderInput(on, "up-down").smartSampling).toBe(true);
+	});
+});
+
+describe("Scale list (F21-S02)", () => {
+	const base = settings("A3", "F5");
+
+	test("labels and option labels (AC2)", () => {
+		expect(SCALE_LABELS).toEqual({
+			"c-major": "C major",
+			"a-minor": "A minor",
+			"d-major": "D major",
+			"e-minor": "E minor",
+		});
+		expect(scaleOptionLabel("c-major")).toBe("C major (C4 to C5)");
+		expect(scaleOptionLabel("a-minor")).toBe("A minor (A3 to A4)");
+		expect(scaleOptionLabel("d-major")).toBe("D major (D4 to D5)");
+		expect(scaleOptionLabel("e-minor")).toBe("E minor (E4 to E5)");
+	});
+
+	test("applyScaleInput sets a scale and ignores anything else", () => {
+		expect(applyScaleInput(base, "e-minor").scale).toBe("e-minor");
+		expect(applyScaleInput(base, "g-major")).toBe(base);
+	});
+
+	test("the list shows only in Flashcards with Scale (AC2)", () => {
+		expect(scaleShown({ ...base, order: "scale" })).toBe(true);
+		expect(scaleShown({ ...base, order: "up-down" })).toBe(false);
+		expect(scaleShown({ ...base, order: "random" })).toBe(false);
+		expect(scaleShown({ ...base, order: "scale", mode: "song" })).toBe(false);
+	});
+
+	test("the range and sharps are hidden with Scale, their values kept (AC5)", () => {
+		expect(rangeShown({ ...base, order: "random" })).toBe(true);
+		expect(rangeShown({ ...base, order: "up-down" })).toBe(true);
+		const scale = applyOrderInput(base, "scale");
+		expect(rangeShown(scale)).toBe(false);
+		expect(scale.lowest).toBe(base.lowest);
+		expect(scale.highest).toBe(base.highest);
+		expect(scale.includeSharps).toBe(base.includeSharps);
+	});
+
+	test("the Cards summary leaves out the range and sharps while hidden", () => {
+		expect(cardsSummary({ ...base, order: "random" })).toContain("A3 to F5");
+		const summary = cardsSummary({ ...base, order: "scale" });
+		expect(summary).not.toContain("A3");
+		expect(summary).not.toContain("sharps");
+		expect(summary.startsWith("reveal")).toBe(true);
 	});
 });

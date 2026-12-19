@@ -43,6 +43,7 @@ flowchart TD
     instrument --> pitch
     settings --> pitch
     settings --> instrument
+    settings --> drill
     drill --> pitch
     drill --> instrument
     progress --> pitch
@@ -118,7 +119,7 @@ flowchart LR
     reveal -->|"correct or miss"| progress["progress: new need"] --> store[("localStorage")]
 ```
 
-The pitch pool comes from the settings. With the Up and down order the cards climb the pool and come back, each end once per turn ([drill](modules/drill.md) `upAndDown`, looped by the app). With Random and smart sampling on, [drill](modules/drill.md) draws by need from [progress](modules/progress.md) ([ADR 0007](decisions/0007-smart-sampling-by-need.md)). With judging on, the flow listens before the reveal and [judge](modules/judge.md) grades the first stable tone.
+The pitch pool comes from the settings. With the Up and down order the cards climb the pool and come back, each end once per turn ([drill](modules/drill.md) `upAndDown`, looped by the app). With Scale they run one octave of the chosen scale the same way, drawn with its key signature; the range and sharps do not touch it. With Random and smart sampling on, [drill](modules/drill.md) draws by need from [progress](modules/progress.md) ([ADR 0007](decisions/0007-smart-sampling-by-need.md)). With judging on, the flow listens before the reveal and [judge](modules/judge.md) grades the first stable tone.
 
 ### Song
 

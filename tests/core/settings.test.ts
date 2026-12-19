@@ -66,6 +66,7 @@ function settings(
 		toleranceCents: 40,
 		mode: "flashcards",
 		order: "random",
+		scale: "c-major",
 		practice: "single",
 		fingeringDelaySeconds: 3,
 		singleAdvanceDelaySeconds: 3,
@@ -96,6 +97,7 @@ function json(over: Record<string, unknown> = {}): Record<string, unknown> {
 		toleranceCents: 40,
 		mode: "flashcards",
 		order: "random",
+		scale: "c-major",
 		practice: "single",
 		fingeringDelaySeconds: 3,
 		singleAdvanceDelaySeconds: 3,
@@ -617,6 +619,7 @@ describe("judge fields", () => {
 				toleranceCents: 20,
 				mode: "flashcards",
 				order: "random",
+				scale: "c-major",
 				practice: "single",
 				fingeringDelaySeconds: 3,
 				singleAdvanceDelaySeconds: 3,
@@ -733,6 +736,7 @@ describe("song fields", () => {
 				delaySeconds: 5,
 				mode: "flashcards",
 				order: "random",
+				scale: "c-major",
 				practice: "single",
 				fingeringDelaySeconds: 3,
 				singleAdvanceDelaySeconds: 3,
@@ -771,6 +775,7 @@ describe("song fields", () => {
 			delaySeconds: 7,
 			mode: "flashcards",
 			order: "random",
+			scale: "c-major",
 			practice: "single",
 			fingeringDelaySeconds: 3,
 			singleAdvanceDelaySeconds: 3,
@@ -820,6 +825,7 @@ describe("song fields", () => {
 		expect(parseDefaults(json({ songAbc: tune }), instrument)).toMatchObject({
 			mode: "flashcards",
 			order: "random",
+			scale: "c-major",
 			practice: "single",
 			fingeringDelaySeconds: 3,
 			singleAdvanceDelaySeconds: 3,
@@ -1387,7 +1393,7 @@ describe("order (F21-S01)", () => {
 	test("isOrder accepts the two orders only", () => {
 		expect(isOrder("random")).toBe(true);
 		expect(isOrder("up-down")).toBe(true);
-		for (const bad of ["Random", "scale", "", null, 1, undefined]) {
+		for (const bad of ["Random", "Scale", "spiral", "", null, 1, undefined]) {
 			expect(isOrder(bad)).toBe(false);
 		}
 	});
@@ -1419,10 +1425,10 @@ describe("order (F21-S01)", () => {
 
 	test("the defaults parse strictly: a missing or bad order throws, naming the values", () => {
 		const { order: _drop, ...without } = toSettingsJson(DEFAULTS);
-		for (const raw of [without, { ...without, order: "scale" }]) {
+		for (const raw of [without, { ...without, order: "spiral" }]) {
 			expect(() => parseDefaults(raw, instrument)).toThrow(SettingsError);
 			expect(() => parseDefaults(raw, instrument)).toThrow(
-				'order must be "random" or "up-down"',
+				'order must be "random", "up-down" or "scale"',
 			);
 		}
 		expect(
@@ -1431,7 +1437,7 @@ describe("order (F21-S01)", () => {
 	});
 
 	test("truth tables of gradesRecorded and smartSamplingApplies over both orders (AC2, AC7, AC10)", () => {
-		for (const order of ["random", "up-down"] as const) {
+		for (const order of ["random", "up-down", "scale"] as const) {
 			for (const smartSampling of [false, true]) {
 				for (const judgeEnabled of [false, true]) {
 					for (const mode of ["flashcards", "song", "tuner"] as const) {
@@ -1452,5 +1458,78 @@ describe("order (F21-S01)", () => {
 				}
 			}
 		}
+	});
+});
+
+describe("scale (F21-S02)", () => {
+	test("Scale is an order", () => {
+		expect(isOrder("scale")).toBe(true);
+	});
+
+	test("data without a scale gets C major; a bad one resets alone (AC2)", () => {
+		const { scale: _drop, ...without } = toSettingsJson(DEFAULTS);
+		expect(validateSettings(without, instrument, DEFAULTS).scale).toBe(
+			"c-major",
+		);
+		const chosen: Settings = { ...DEFAULTS, order: "scale", scale: "e-minor" };
+		for (const scale of [undefined, "G major", 1, null, "f-major"]) {
+			expect(
+				validateSettings(
+					{ ...toSettingsJson(chosen), scale, delaySeconds: 5 },
+					instrument,
+					DEFAULTS,
+				),
+			).toEqual({
+				...DEFAULTS,
+				order: "scale",
+				delaySeconds: 5,
+				scale: "c-major",
+			});
+		}
+	});
+
+	test("the order and scale round-trip (AC8)", () => {
+		for (const scale of ["c-major", "a-minor", "d-major", "e-minor"] as const) {
+			const input: Settings = { ...DEFAULTS, order: "scale", scale };
+			expect(toSettingsJson(input).scale).toBe(scale);
+			expect(
+				validateSettings(toSettingsJson(input), instrument, DEFAULTS),
+			).toEqual(input);
+		}
+	});
+
+	test("the defaults parse strictly: a missing or bad scale throws, naming the values", () => {
+		const { scale: _drop, ...without } = toSettingsJson(DEFAULTS);
+		for (const raw of [without, { ...without, scale: "g-major" }]) {
+			expect(() => parseDefaults(raw, instrument)).toThrow(SettingsError);
+			expect(() => parseDefaults(raw, instrument)).toThrow(
+				'scale must be "c-major", "a-minor", "d-major" or "e-minor"',
+			);
+		}
+	});
+
+	test("grades are recorded and need is not used with Scale (AC9)", () => {
+		const s: Settings = {
+			...DEFAULTS,
+			order: "scale",
+			smartSampling: true,
+			judgeEnabled: true,
+		};
+		expect(gradesRecorded(s)).toBe(true);
+		expect(smartSamplingApplies(s)).toBe(false);
+	});
+
+	test("range, sharps and smart sampling keep their values with Scale (AC5)", () => {
+		const input: Settings = {
+			...DEFAULTS,
+			order: "scale",
+			lowest: parsePitch("C4") as Pitch,
+			highest: parsePitch("E4") as Pitch,
+			includeSharps: false,
+			smartSampling: true,
+		};
+		expect(
+			validateSettings(toSettingsJson(input), instrument, DEFAULTS),
+		).toEqual(input);
 	});
 });

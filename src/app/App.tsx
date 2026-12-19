@@ -51,7 +51,7 @@ import { type FontStatus, fontFamilyFor } from "../render/tab";
 import { lanesShown } from "./after-song";
 import { Card } from "./Card";
 import { type CardListen, type CardState, createCardFlow } from "./card-flow";
-import { flashcardSource } from "./flashcards";
+import { flashcardSource, flashcardStaff } from "./flashcards";
 import { fontUrl, loadFont } from "./font";
 import {
 	chooseTempo,
@@ -344,6 +344,11 @@ export function App() {
 	// song as played: a copy at that tempo, which the flows read as the song's own.
 	const tempo = song === null ? null : chosenTempo(song, settings.songTempo);
 	const played = useMemo(() => withTempo(song, tempo), [song, tempo]);
+	// `Staff` redraws when the options object changes, so this is made only when the settings do.
+	const cardStaff = useMemo(
+		() => flashcardStaff(settings, STAFF_OPTIONS),
+		[settings],
+	);
 	const songTempo = tempo ?? DEFAULT_TEMPO;
 	const timeline = useMemo(
 		() => (played === null ? null : buildTimeline(played, songTempo)),
@@ -808,7 +813,7 @@ export function App() {
 							: null
 					}
 					instrument={instrument}
-					staffOptions={STAFF_OPTIONS}
+					staffOptions={cardStaff}
 					font={{ family: FONT_FAMILY, status: fontStatus }}
 				/>
 			)}

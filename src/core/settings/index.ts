@@ -1,3 +1,4 @@
+import { isScaleId, type ScaleId } from "../drill";
 import type { Instrument } from "../instrument";
 import { formatPitch, isNatural, type Pitch, parsePitch } from "../pitch";
 
@@ -23,10 +24,10 @@ export function isPractice(value: unknown): value is Practice {
 }
 
 /** How Flashcards deals its cards: at random, or up the range and back down. */
-export type Order = "random" | "up-down";
+export type Order = "random" | "up-down" | "scale";
 
 export function isOrder(value: unknown): value is Order {
-	return value === "random" || value === "up-down";
+	return value === "random" || value === "up-down" || value === "scale";
 }
 
 export interface Settings {
@@ -44,6 +45,8 @@ export interface Settings {
 	toleranceCents: number;
 	mode: Mode;
 	order: Order;
+	/** With the Scale order: which scale. Kept while another order is chosen. */
+	scale: ScaleId;
 	practice: Practice;
 	/** Single note: seconds before the fingering shows. */
 	fingeringDelaySeconds: number;
@@ -75,6 +78,7 @@ export interface SettingsJson {
 	toleranceCents: number;
 	mode: Mode;
 	order: Order;
+	scale: ScaleId;
 	practice: Practice;
 	/** Single note: seconds before the fingering shows. */
 	fingeringDelaySeconds: number;
@@ -131,6 +135,7 @@ export function toSettingsJson(settings: Settings): SettingsJson {
 		toleranceCents: settings.toleranceCents,
 		mode: settings.mode,
 		order: settings.order,
+		scale: settings.scale,
 		practice: settings.practice,
 		fingeringDelaySeconds: settings.fingeringDelaySeconds,
 		singleAdvanceDelaySeconds: settings.singleAdvanceDelaySeconds,
@@ -406,6 +411,7 @@ export function validateSettings(
 			: null;
 	const mode = isMode(obj.mode) ? obj.mode : (oldMode ?? defaults.mode);
 	const order = isOrder(obj.order) ? obj.order : defaults.order;
+	const scale = isScaleId(obj.scale) ? obj.scale : defaults.scale;
 	const practice = isPractice(obj.practice)
 		? obj.practice
 		: (oldPractice ?? defaults.practice);
@@ -462,6 +468,7 @@ export function validateSettings(
 		toleranceCents,
 		mode,
 		order,
+		scale,
 		practice,
 		fingeringDelaySeconds,
 		singleAdvanceDelaySeconds,
@@ -538,7 +545,12 @@ export function parseDefaults(raw: unknown, instrument: Instrument): Settings {
 		throw new SettingsError('mode must be "flashcards", "song" or "tuner"');
 	}
 	if (!isOrder(obj.order)) {
-		throw new SettingsError('order must be "random" or "up-down"');
+		throw new SettingsError('order must be "random", "up-down" or "scale"');
+	}
+	if (!isScaleId(obj.scale)) {
+		throw new SettingsError(
+			'scale must be "c-major", "a-minor", "d-major" or "e-minor"',
+		);
 	}
 	if (!isPractice(obj.practice)) {
 		throw new SettingsError('practice must be "single" or "tempo"');
@@ -612,6 +624,7 @@ export function parseDefaults(raw: unknown, instrument: Instrument): Settings {
 		toleranceCents: obj.toleranceCents,
 		mode: obj.mode,
 		order: obj.order,
+		scale: obj.scale,
 		practice: obj.practice,
 		fingeringDelaySeconds: obj.fingeringDelaySeconds,
 		singleAdvanceDelaySeconds: obj.singleAdvanceDelaySeconds,

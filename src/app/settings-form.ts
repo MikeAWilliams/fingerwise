@@ -1,3 +1,4 @@
+import { isScaleId, type ScaleId, scaleNotes } from "../core/drill";
 import type { Instrument } from "../core/instrument";
 import {
 	formatPitch,
@@ -50,6 +51,7 @@ export const MODE_DESCRIPTIONS: Record<Mode, string> = {
 export const ORDER_LABELS: Record<Order, string> = {
 	random: "Random",
 	"up-down": "Up and down",
+	scale: "Scale",
 };
 
 /** What each order does, shown under its name in the Order set. */
@@ -57,7 +59,24 @@ export const ORDER_DESCRIPTIONS: Record<Order, string> = {
 	random: "Notes from your range in no fixed order.",
 	"up-down":
 		"Every note in your range, from the lowest to the highest and back.",
+	scale: "One octave of a scale, up and back, with its key signature.",
 };
+
+/** The Scale list's choices, in order, with their labels. */
+export const SCALE_LABELS: Record<ScaleId, string> = {
+	"c-major": "C major",
+	"a-minor": "A minor",
+	"d-major": "D major",
+	"e-minor": "E minor",
+};
+
+/** A scale's entry in the Scale list: its name and its notes' ends, such as "C major (C4 to C5)". */
+export function scaleOptionLabel(id: ScaleId): string {
+	const notes = scaleNotes(id);
+	const first = formatPitch(notes[0] as Pitch);
+	const last = formatPitch(notes[notes.length - 1] as Pitch);
+	return `${SCALE_LABELS[id]} (${first} to ${last})`;
+}
 
 /** What each practice does, shown under its name in the Practice set. */
 export const PRACTICE_DESCRIPTIONS: Record<Practice, string> = {
@@ -151,6 +170,22 @@ export function applyOrderInput(settings: Settings, value: string): Settings {
 	return { ...settings, order: value };
 }
 
+/** The settings with `value` as the scale, or unchanged when it is not a scale. */
+export function applyScaleInput(settings: Settings, value: string): Settings {
+	if (!isScaleId(value)) return settings;
+	return { ...settings, scale: value };
+}
+
+/** The Scale list shows in Flashcards with the Scale order; hidden, it keeps its value. */
+export function scaleShown(settings: Settings): boolean {
+	return settings.mode === "flashcards" && settings.order === "scale";
+}
+
+/** The range and Include sharps shape the pool, which a scale does not use. */
+export function rangeShown(settings: Settings): boolean {
+	return settings.order !== "scale";
+}
+
 /** Smart sampling draws random cards, so its control shows only with the Random order. */
 export function smartSamplingShown(settings: Settings): boolean {
 	return settings.order === "random";
@@ -216,9 +251,14 @@ export function autoAdvanceNote(settings: Settings): string | null {
 
 /** One line of the Cards section's values, shown while it is closed. */
 export function cardsSummary(settings: Settings): string {
+	const range = rangeShown(settings)
+		? [
+				`${formatPitch(settings.lowest)} to ${formatPitch(settings.highest)}`,
+				settings.includeSharps ? "sharps" : "naturals",
+			]
+		: [];
 	return [
-		`${formatPitch(settings.lowest)} to ${formatPitch(settings.highest)}`,
-		settings.includeSharps ? "sharps" : "naturals",
+		...range,
 		`reveal ${formatSeconds(settings.delaySeconds)}`,
 		settings.autoAdvance
 			? `advance ${formatSeconds(settings.advanceDelaySeconds)}`

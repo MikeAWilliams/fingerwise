@@ -2,7 +2,7 @@ import { type DroppedTune, isDroppedTune } from "../abc";
 import { MIN_GRADED_MS } from "../core/coverage";
 import type { Settings } from "../core/settings";
 import { DEFAULT_TEMPO, type Song } from "../core/song";
-import { ORDER_LABELS } from "./settings-form";
+import { ORDER_LABELS, SCALE_LABELS } from "./settings-form";
 import { chosenTune } from "./song-form";
 
 /** "♩ = N" for a tempo in quarter notes per minute, rounded to a whole number. */
@@ -23,6 +23,8 @@ export function headerSong(
 ): { title: string | null } {
 	if (open) return { title: null };
 	if (settings.mode === "flashcards") {
+		if (settings.order === "scale")
+			return { title: SCALE_LABELS[settings.scale] };
 		return {
 			title: settings.order === "up-down" ? ORDER_LABELS["up-down"] : null,
 		};

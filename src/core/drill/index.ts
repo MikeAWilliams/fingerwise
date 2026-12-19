@@ -1,5 +1,5 @@
 import type { Instrument } from "../instrument";
-import { isNatural, type Pitch, pitchesInRange } from "../pitch";
+import { isNatural, type Pitch, parsePitch, pitchesInRange } from "../pitch";
 
 /** Returns a value in [0, 1). Always injected by the caller. */
 export type RandomSource = () => number;
@@ -103,4 +103,37 @@ export function drawWeighted(
 export function upAndDown(ascending: readonly Pitch[]): Pitch[] {
 	if (ascending.length === 0) throw new DrillError("the pool is empty");
 	return [...ascending, ...ascending.slice(1, -1).reverse()];
+}
+
+/** The scales Flashcards can run, as pitches only: no key signature and no label. */
+export type ScaleId = "c-major" | "a-minor" | "d-major" | "e-minor";
+
+const MAJOR_STEPS = [0, 2, 4, 5, 7, 9, 11, 12] as const;
+const MINOR_STEPS = [0, 2, 3, 5, 7, 8, 10, 12] as const;
+
+/** Each scale's root and steps, in the order the settings list them. */
+const SCALES: readonly {
+	id: ScaleId;
+	root: string;
+	steps: readonly number[];
+}[] = [
+	{ id: "c-major", root: "C4", steps: MAJOR_STEPS },
+	{ id: "a-minor", root: "A3", steps: MINOR_STEPS },
+	{ id: "d-major", root: "D4", steps: MAJOR_STEPS },
+	{ id: "e-minor", root: "E4", steps: MINOR_STEPS },
+];
+
+/** Every scale id, in list order. */
+export const SCALE_IDS: readonly ScaleId[] = SCALES.map((s) => s.id);
+
+export function isScaleId(value: unknown): value is ScaleId {
+	return SCALE_IDS.some((id) => id === value);
+}
+
+/** The scale's eight notes from root to root, ascending (a major scale, or a natural minor). */
+export function scaleNotes(id: ScaleId): Pitch[] {
+	const scale = SCALES.find((s) => s.id === id);
+	if (scale === undefined) throw new DrillError(`unknown scale ${id}`);
+	const root = parsePitch(scale.root) as Pitch;
+	return scale.steps.map((step) => (root + step) as Pitch);
 }
