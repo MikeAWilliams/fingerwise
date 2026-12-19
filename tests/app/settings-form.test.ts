@@ -8,6 +8,7 @@ import {
 	applyDelayInput,
 	applyFingeringDelayInput,
 	applyModeInput,
+	applyOrderInput,
 	applyPracticeInput,
 	applyScoringInput,
 	applySingleAdvanceDelayInput,
@@ -24,6 +25,8 @@ import {
 	MODE_DESCRIPTIONS,
 	MODE_LABELS,
 	metronomeShown,
+	ORDER_DESCRIPTIONS,
+	ORDER_LABELS,
 	PRACTICE_DESCRIPTIONS,
 	PRACTICE_LABELS,
 	SCORING_DESCRIPTIONS,
@@ -35,6 +38,7 @@ import {
 	singleNoteSummary,
 	smartSamplingDisabled,
 	smartSamplingNote,
+	smartSamplingShown,
 	soundSummary,
 } from "../../src/app/settings-form";
 import { loadInstrument } from "../../src/core/instrument";
@@ -67,6 +71,7 @@ function settings(
 		smartSampling: false,
 		toleranceCents: 40,
 		mode: "flashcards",
+		order: "random",
 		practice: "single",
 		fingeringDelaySeconds: 3,
 		singleAdvanceDelaySeconds: 3,
@@ -492,7 +497,7 @@ describe("described choices (F20-S01)", () => {
 		);
 		expect(MODE_DESCRIPTIONS).toEqual({
 			flashcards:
-				"A random note appears on the staff. Play it, then see its name and fingering.",
+				"A note appears on the staff. Play it, then see its name and fingering.",
 			song: "Play a whole tune from sheet music, note by note or in time.",
 			tuner: "Play any note to see which note it is and how in tune it is.",
 		});
@@ -555,5 +560,37 @@ describe("help lines (F20-S03)", () => {
 		expect(source.replace(/<Section\s+title=/g, "<Section ")).not.toMatch(
 			/\btitle=/,
 		);
+	});
+});
+
+describe("Order set (F21-S01)", () => {
+	const base = settings("A3", "F5");
+
+	test("labels and descriptions share their keys, with the proposed text (AC1)", () => {
+		expect(ORDER_LABELS).toEqual({
+			random: "Random",
+			"up-down": "Up and down",
+		});
+		expect(Object.keys(ORDER_DESCRIPTIONS)).toEqual(Object.keys(ORDER_LABELS));
+		expect(ORDER_DESCRIPTIONS).toEqual({
+			random: "Notes from your range in no fixed order.",
+			"up-down":
+				"Every note in your range, from the lowest to the highest and back.",
+		});
+	});
+
+	test("applyOrderInput sets an order and ignores anything else (AC1)", () => {
+		expect(applyOrderInput(base, "up-down").order).toBe("up-down");
+		expect(applyOrderInput({ ...base, order: "up-down" }, "random").order).toBe(
+			"random",
+		);
+		expect(applyOrderInput(base, "scale")).toBe(base);
+	});
+
+	test("smart sampling shows only with Random, its value kept when hidden (AC7)", () => {
+		const on = { ...base, smartSampling: true };
+		expect(smartSamplingShown({ ...on, order: "random" })).toBe(true);
+		expect(smartSamplingShown({ ...on, order: "up-down" })).toBe(false);
+		expect(applyOrderInput(on, "up-down").smartSampling).toBe(true);
 	});
 });

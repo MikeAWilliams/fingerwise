@@ -30,6 +30,7 @@ import {
 	applyDelayInput,
 	applyFingeringDelayInput,
 	applyModeInput,
+	applyOrderInput,
 	applyPracticeInput,
 	applyScoringInput,
 	applySingleAdvanceDelayInput,
@@ -46,6 +47,8 @@ import {
 	MODE_DESCRIPTIONS,
 	MODE_LABELS,
 	metronomeShown,
+	ORDER_DESCRIPTIONS,
+	ORDER_LABELS,
 	PRACTICE_DESCRIPTIONS,
 	PRACTICE_LABELS,
 	RESET_CONFIRM,
@@ -59,6 +62,7 @@ import {
 	singleNoteSummary,
 	smartSamplingDisabled,
 	smartSamplingNote,
+	smartSamplingShown,
 	soundSummary,
 	type TimingField,
 } from "./settings-form";
@@ -202,6 +206,16 @@ export function Settings({
 				descriptions={MODE_DESCRIPTIONS}
 				onChange={(v) => onChange(applyModeInput(settings, v))}
 			/>
+			{settings.mode === "flashcards" && (
+				<ChoiceSet
+					legend="Order"
+					name="order"
+					value={settings.order}
+					labels={ORDER_LABELS}
+					descriptions={ORDER_DESCRIPTIONS}
+					onChange={(v) => onChange(applyOrderInput(settings, v))}
+				/>
+			)}
 			{settings.mode === "song" && (
 				<ChoiceSet
 					legend="Practice"
@@ -406,21 +420,28 @@ export function Settings({
 				</label>
 				<Help control="advanceDelay" />
 				{advanceRejection && <p class="settings-note">{advanceRejection}</p>}
-				<label>
-					<input
-						type="checkbox"
-						checked={settings.smartSampling}
-						aria-describedby={helpId("smartSampling")}
-						disabled={smartSamplingDisabled(settings)}
-						onChange={(e) =>
-							onChange({ ...settings, smartSampling: e.currentTarget.checked })
-						}
-					/>
-					Use smart sampling
-				</label>
-				<Help control="smartSampling" />
-				{smartSamplingNote(settings) !== null && (
-					<p class="settings-note">{smartSamplingNote(settings)}</p>
+				{smartSamplingShown(settings) && (
+					<>
+						<label>
+							<input
+								type="checkbox"
+								checked={settings.smartSampling}
+								aria-describedby={helpId("smartSampling")}
+								disabled={smartSamplingDisabled(settings)}
+								onChange={(e) =>
+									onChange({
+										...settings,
+										smartSampling: e.currentTarget.checked,
+									})
+								}
+							/>
+							Use smart sampling
+						</label>
+						<Help control="smartSampling" />
+						{smartSamplingNote(settings) !== null && (
+							<p class="settings-note">{smartSamplingNote(settings)}</p>
+						)}
+					</>
 				)}
 				<button
 					type="button"

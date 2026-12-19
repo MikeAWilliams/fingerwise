@@ -7,6 +7,7 @@ import {
 } from "../core/pitch";
 import {
 	isMode,
+	isOrder,
 	isPractice,
 	isScoring,
 	isValidBarsPerLine,
@@ -16,6 +17,7 @@ import {
 	MIN_SOUND_DELAY_SECONDS,
 	MIN_SOUND_DURATION_SECONDS,
 	type Mode,
+	type Order,
 	type Practice,
 	type Scoring,
 	type Settings,
@@ -39,9 +41,22 @@ export const PRACTICE_LABELS: Record<Practice, string> = {
 /** What each mode does, shown under its name in the Mode set. */
 export const MODE_DESCRIPTIONS: Record<Mode, string> = {
 	flashcards:
-		"A random note appears on the staff. Play it, then see its name and fingering.",
+		"A note appears on the staff. Play it, then see its name and fingering.",
 	song: "Play a whole tune from sheet music, note by note or in time.",
 	tuner: "Play any note to see which note it is and how in tune it is.",
+};
+
+/** The Order set's choices, in order, with their labels. */
+export const ORDER_LABELS: Record<Order, string> = {
+	random: "Random",
+	"up-down": "Up and down",
+};
+
+/** What each order does, shown under its name in the Order set. */
+export const ORDER_DESCRIPTIONS: Record<Order, string> = {
+	random: "Notes from your range in no fixed order.",
+	"up-down":
+		"Every note in your range, from the lowest to the highest and back.",
 };
 
 /** What each practice does, shown under its name in the Practice set. */
@@ -128,6 +143,17 @@ export function singleNoteSummary(settings: Settings): string {
 export function applyModeInput(settings: Settings, value: string): Settings {
 	if (!isMode(value)) return settings;
 	return { ...settings, mode: value };
+}
+
+/** The settings with `value` as the order, or unchanged when it is not an order. */
+export function applyOrderInput(settings: Settings, value: string): Settings {
+	if (!isOrder(value)) return settings;
+	return { ...settings, order: value };
+}
+
+/** Smart sampling draws random cards, so its control shows only with the Random order. */
+export function smartSamplingShown(settings: Settings): boolean {
+	return settings.order === "random";
 }
 
 /** The settings with `value` as the practice, or unchanged when it is not a practice. */

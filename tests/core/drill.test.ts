@@ -7,6 +7,7 @@ import {
 	drawWeighted,
 	fullRange,
 	type RandomSource,
+	upAndDown,
 } from "../../src/core/drill";
 import drillSource from "../../src/core/drill/index.ts?raw";
 import { loadInstrument } from "../../src/core/instrument";
@@ -231,5 +232,44 @@ describe("AC10: imports and randomness", () => {
 
 	test("never calls Math.random", () => {
 		expect(drillSource).not.toContain("Math.random");
+	});
+});
+
+describe("upAndDown (F21-S01 AC3)", () => {
+	const notes = (n: number) =>
+		Array.from({ length: n }, (_, i) => (60 + i) as Pitch);
+
+	test("1 note gives that note, 2 give both", () => {
+		expect(upAndDown(notes(1))).toEqual([60]);
+		expect(upAndDown(notes(2))).toEqual([60, 61]);
+	});
+
+	test("3 and 8 notes go up and back without repeating the ends", () => {
+		expect(upAndDown(notes(3))).toEqual([60, 61, 62, 61]);
+		expect(upAndDown(notes(8))).toEqual([
+			60, 61, 62, 63, 64, 65, 66, 67, 66, 65, 64, 63, 62, 61,
+		]);
+	});
+
+	test("the full pool, with and without sharps, plays each end once per turn", () => {
+		for (const includeSharps of [true, false]) {
+			const pool = buildPool(instrument, {
+				lowest: instrument.lowest,
+				highest: instrument.highest,
+				includeSharps,
+			});
+			const turn = upAndDown(pool);
+			expect(turn.length).toBe(pool.length * 2 - 2);
+			expect(turn.filter((p) => p === pool[0])).toHaveLength(1);
+			expect(turn.filter((p) => p === pool[pool.length - 1])).toHaveLength(1);
+			expect(turn.slice(0, pool.length)).toEqual(pool);
+			const twice = [...turn, ...turn];
+			for (let i = 1; i < twice.length; i++)
+				expect(twice[i]).not.toBe(twice[i - 1]);
+		}
+	});
+
+	test("an empty list throws", () => {
+		expect(() => upAndDown([])).toThrow(DrillError);
 	});
 });

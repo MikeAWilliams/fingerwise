@@ -40,6 +40,7 @@ const SETTINGS: Settings = {
 	smartSampling: false,
 	toleranceCents: 40,
 	mode: "flashcards",
+	order: "random",
 	practice: "single",
 	fingeringDelaySeconds: 3,
 	singleAdvanceDelaySeconds: 3,

@@ -21,6 +21,7 @@ test("the defaults file is valid for the alto C and holds A3 to F5, sharps, 3 s,
 	expect(settings.smartSampling).toBe(false);
 	expect(settings.toleranceCents).toBe(40);
 	expect(settings.mode).toBe("flashcards");
+	expect(settings.order).toBe("random");
 	expect(settings.practice).toBe("single");
 	expect(settings.fingeringDelaySeconds).toBe(3);
 	expect(settings.singleAdvanceDelaySeconds).toBe(3);

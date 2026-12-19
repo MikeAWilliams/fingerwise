@@ -7,6 +7,8 @@ import {
 	canTurnAutoAdvanceOn,
 	canTurnSharpsOff,
 	canTurnSoundOn,
+	gradesRecorded,
+	isOrder,
 	isValidSongTempo,
 	isValidSongTune,
 	isValidTolerance,
@@ -63,6 +65,7 @@ function settings(
 		smartSampling: false,
 		toleranceCents: 40,
 		mode: "flashcards",
+		order: "random",
 		practice: "single",
 		fingeringDelaySeconds: 3,
 		singleAdvanceDelaySeconds: 3,
@@ -92,6 +95,7 @@ function json(over: Record<string, unknown> = {}): Record<string, unknown> {
 		smartSampling: false,
 		toleranceCents: 40,
 		mode: "flashcards",
+		order: "random",
 		practice: "single",
 		fingeringDelaySeconds: 3,
 		singleAdvanceDelaySeconds: 3,
@@ -612,6 +616,7 @@ describe("judge fields", () => {
 				delaySeconds: 5,
 				toleranceCents: 20,
 				mode: "flashcards",
+				order: "random",
 				practice: "single",
 				fingeringDelaySeconds: 3,
 				singleAdvanceDelaySeconds: 3,
@@ -727,6 +732,7 @@ describe("song fields", () => {
 				...DEFAULTS,
 				delaySeconds: 5,
 				mode: "flashcards",
+				order: "random",
 				practice: "single",
 				fingeringDelaySeconds: 3,
 				singleAdvanceDelaySeconds: 3,
@@ -764,6 +770,7 @@ describe("song fields", () => {
 			...DEFAULTS,
 			delaySeconds: 7,
 			mode: "flashcards",
+			order: "random",
 			practice: "single",
 			fingeringDelaySeconds: 3,
 			singleAdvanceDelaySeconds: 3,
@@ -812,6 +819,7 @@ describe("song fields", () => {
 	test("the strict parse accepts a song text and rejects a bad text", () => {
 		expect(parseDefaults(json({ songAbc: tune }), instrument)).toMatchObject({
 			mode: "flashcards",
+			order: "random",
 			practice: "single",
 			fingeringDelaySeconds: 3,
 			singleAdvanceDelaySeconds: 3,
@@ -1372,5 +1380,77 @@ describe("songTempo (F18-S02 AC12)", () => {
 		expect(
 			validateSettings(toSettingsJson(chosen), instrument, DEFAULTS),
 		).toEqual(chosen);
+	});
+});
+
+describe("order (F21-S01)", () => {
+	test("isOrder accepts the two orders only", () => {
+		expect(isOrder("random")).toBe(true);
+		expect(isOrder("up-down")).toBe(true);
+		for (const bad of ["Random", "scale", "", null, 1, undefined]) {
+			expect(isOrder(bad)).toBe(false);
+		}
+	});
+
+	test("data without an order gets random; a bad one resets alone (AC1)", () => {
+		const { order: _drop, ...without } = toSettingsJson(DEFAULTS);
+		expect(validateSettings(without, instrument, DEFAULTS).order).toBe(
+			"random",
+		);
+		const up: Settings = { ...DEFAULTS, order: "up-down" };
+		for (const order of [undefined, "Up", 1, null]) {
+			expect(
+				validateSettings(
+					{ ...toSettingsJson(up), order, delaySeconds: 5 },
+					instrument,
+					DEFAULTS,
+				),
+			).toEqual({ ...DEFAULTS, delaySeconds: 5, order: "random" });
+		}
+	});
+
+	test("up-down round-trips through the JSON form (AC9)", () => {
+		const input: Settings = { ...DEFAULTS, order: "up-down" };
+		expect(toSettingsJson(input).order).toBe("up-down");
+		expect(
+			validateSettings(toSettingsJson(input), instrument, DEFAULTS),
+		).toEqual(input);
+	});
+
+	test("the defaults parse strictly: a missing or bad order throws, naming the values", () => {
+		const { order: _drop, ...without } = toSettingsJson(DEFAULTS);
+		for (const raw of [without, { ...without, order: "scale" }]) {
+			expect(() => parseDefaults(raw, instrument)).toThrow(SettingsError);
+			expect(() => parseDefaults(raw, instrument)).toThrow(
+				'order must be "random" or "up-down"',
+			);
+		}
+		expect(
+			parseDefaults({ ...without, order: "up-down" }, instrument).order,
+		).toBe("up-down");
+	});
+
+	test("truth tables of gradesRecorded and smartSamplingApplies over both orders (AC2, AC7, AC10)", () => {
+		for (const order of ["random", "up-down"] as const) {
+			for (const smartSampling of [false, true]) {
+				for (const judgeEnabled of [false, true]) {
+					for (const mode of ["flashcards", "song", "tuner"] as const) {
+						const s: Settings = {
+							...DEFAULTS,
+							order,
+							smartSampling,
+							judgeEnabled,
+							mode,
+						};
+						const recorded =
+							smartSampling && judgeEnabled && mode === "flashcards";
+						expect(gradesRecorded(s)).toBe(recorded);
+						expect(smartSamplingApplies(s)).toBe(
+							recorded && order === "random",
+						);
+					}
+				}
+			}
+		}
 	});
 });

@@ -380,3 +380,26 @@ describe("tuneChoice with dropped tunes (F17-S01 AC5)", () => {
 		expect(tuneLabels([blank, song(null)])).toEqual(["Tune 1", "Tune 2"]);
 	});
 });
+
+describe("Flashcards title (F21-S01 AC2, AC8)", () => {
+	test("Up and down shows its name, Random shows none", () => {
+		expect(
+			headerSong({ ...flashcards, order: "up-down" }, null, false),
+		).toEqual({
+			title: "Up and down",
+		});
+		expect(headerSong({ ...flashcards, order: "random" }, null, false)).toEqual(
+			{
+				title: null,
+			},
+		);
+	});
+
+	test("nothing shows while Settings is open", () => {
+		expect(headerSong({ ...flashcards, order: "up-down" }, null, true)).toEqual(
+			{
+				title: null,
+			},
+		);
+	});
+});

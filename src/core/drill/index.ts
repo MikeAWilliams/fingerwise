@@ -95,3 +95,12 @@ export function drawWeighted(
 	}
 	return candidates[candidates.length - 1] as Pitch;
 }
+
+/**
+ * One turn of an up-and-down run: `ascending` as given, then back down without the top and the
+ * bottom note, so repeating the turn plays each end once. Throws `DrillError` for an empty list.
+ */
+export function upAndDown(ascending: readonly Pitch[]): Pitch[] {
+	if (ascending.length === 0) throw new DrillError("the pool is empty");
+	return [...ascending, ...ascending.slice(1, -1).reverse()];
+}

@@ -12,7 +12,6 @@ import {
 import { browserListenerEnv, createListener } from "../audio/listener";
 import { createTonePlayer, createToneScheduler } from "../audio/tone";
 import { buildTimeline, type Segment, type Timeline } from "../core/coverage";
-import { buildPool } from "../core/drill";
 import { loadInstrument, soundingPitch } from "../core/instrument";
 import {
 	createToneTracker,
@@ -32,6 +31,7 @@ import {
 	type Scores,
 } from "../core/progress";
 import {
+	gradesRecorded,
 	metronomeApplies,
 	parseDefaults,
 	type Settings,
@@ -50,13 +50,8 @@ import type { StaffOptions } from "../render/staff";
 import { type FontStatus, fontFamilyFor } from "../render/tab";
 import { lanesShown } from "./after-song";
 import { Card } from "./Card";
-import {
-	type CardListen,
-	type CardState,
-	createCardFlow,
-	needSource,
-	randomSource,
-} from "./card-flow";
+import { type CardListen, type CardState, createCardFlow } from "./card-flow";
+import { flashcardSource } from "./flashcards";
 import { fontUrl, loadFont } from "./font";
 import {
 	chooseTempo,
@@ -111,14 +106,6 @@ import {
 
 const instrument = loadInstrument(ocarinaJson);
 const DEFAULT_SETTINGS = parseDefaults(defaultsJson, instrument);
-
-function poolFor(settings: Settings): Pitch[] {
-	return buildPool(instrument, {
-		lowest: settings.lowest,
-		highest: settings.highest,
-		includeSharps: settings.includeSharps,
-	});
-}
 
 const STAFF_OPTIONS: StaffOptions = {
 	clef: instrument.defaultClef,
@@ -456,13 +443,15 @@ export function App() {
 			setSingle(null);
 			setTunerState(null);
 		} else {
-			// Flashcards: always a random draw from the pool, whatever song is saved.
-			const smart = smartSamplingApplies(settings);
-			const pool = poolFor(settings);
+			// Flashcards: cards in the chosen order, whatever song is saved. The source is
+			// made here, so closing Settings or reloading starts at the lowest note.
 			flow = createCardFlow({
-				next: smart
-					? needSource(pool, () => scoresRef.current as Scores, Math.random)
-					: randomSource(pool, Math.random),
+				next: flashcardSource(
+					settings,
+					instrument,
+					() => scoresRef.current as Scores,
+					Math.random,
+				),
 				delayMs: settings.delaySeconds * 1000,
 				advanceDelayMs: settings.autoAdvance
 					? settings.advanceDelaySeconds * 1000
@@ -483,7 +472,7 @@ export function App() {
 						}
 					: null,
 				listen: listenFor(settings),
-				onGraded: smart ? onGraded : null,
+				onGraded: gradesRecorded(settings) ? onGraded : null,
 				onChange: (state: CardState) => {
 					setCard(state);
 					if (state.listening === "unavailable") setJudgeUnavailable(true);
