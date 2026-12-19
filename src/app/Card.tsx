@@ -2,7 +2,12 @@ import type { RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Analysis as AnalysisResult } from "../core/analysis";
 import { glyphFor, type Instrument } from "../core/instrument";
-import { formatPitch, type Pitch } from "../core/pitch";
+import {
+	formatPitch,
+	type Pitch,
+	type Spelling,
+	spellPitch,
+} from "../core/pitch";
 import type { StaffOptions } from "../render/staff";
 import { type TabFont, tabView } from "../render/tab";
 import { ANALYSIS_ID, ANALYSIS_TITLE_ID, Analysis } from "./Analysis";
@@ -215,7 +220,9 @@ export function Card({
 				)}
 				{revealed && (
 					<>
-						<div class="card-name">{formatPitch(pitch)}</div>
+						<div class="card-name">
+							{spellPitch(pitch, staffOptions.accidentals)}
+						</div>
 						{need !== null && (
 							<div class="card-need">Priority {need.toFixed(2)}</div>
 						)}
@@ -238,6 +245,7 @@ export function Card({
 						retry={retry}
 						pitch={pitch}
 						instrument={instrument}
+						spelling={staffOptions.accidentals}
 						graph={timed === undefined}
 					/>
 				)}
@@ -342,12 +350,15 @@ function VerdictView({
 	retry,
 	pitch,
 	instrument,
+	spelling,
 	graph,
 }: {
 	verdict: Verdict;
 	retry: "listening" | "right" | null;
 	pitch: Pitch;
 	instrument: Instrument;
+	/** How the judged note and the graph name black keys. */
+	spelling: Spelling;
 	/** Draw the pitch graph; a timed song has no room for it. */
 	graph: boolean;
 }) {
@@ -358,7 +369,7 @@ function VerdictView({
 		verdict.grade === "none"
 			? null
 			: {
-					note: judgedNote(instrument, verdict.frequency),
+					note: judgedNote(instrument, verdict.frequency, spelling),
 					cents: playedOffset(instrument, pitch, verdict.frequency),
 				};
 	return (
@@ -374,8 +385,9 @@ function VerdictView({
 				<PitchGraph
 					expected={pitch}
 					cents={heard.cents}
-					playedName={formatPitch(heard.note.pitch)}
-					label={graphLabel(heard.note.pitch, heard.cents, pitch)}
+					playedName={spellPitch(heard.note.pitch, spelling)}
+					label={graphLabel(heard.note.pitch, heard.cents, pitch, spelling)}
+					spelling={spelling}
 				/>
 			)}
 		</>

@@ -50,15 +50,22 @@ export function flashcardSource(
 export const SCALE_KEYS: Record<ScaleId, KeySignature> = {
 	"c-major": "C",
 	"a-minor": "C",
+	"f-major": "F",
+	"d-minor": "F",
 	"d-major": "D",
 	"e-minor": "G",
 };
 
-/** The Flashcards staff: `base` itself unless the order is Scale, else `base` with the scale's key. */
+/** The Flashcards staff: `base` itself unless the order is Scale, else `base` with the scale's key and its spelling (flats in F). */
 export function flashcardStaff(
 	settings: Settings,
 	base: StaffOptions,
 ): StaffOptions {
 	if (settings.order !== "scale") return base;
-	return { ...base, keySignature: SCALE_KEYS[settings.scale] };
+	const keySignature = SCALE_KEYS[settings.scale];
+	return {
+		...base,
+		keySignature,
+		accidentals: keySignature === "F" ? "flats" : "sharps",
+	};
 }

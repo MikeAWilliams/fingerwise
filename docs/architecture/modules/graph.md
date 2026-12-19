@@ -11,8 +11,8 @@ The geometry of the pitch graph shown with a judged card's verdict: a horizontal
 - `SPAN_CENTS` (200): cents shown either side of the expected pitch.
 - `SIDE_MARGIN` (24): space kept at each end of the axis, in the caller's units, for labels and the pinned arrow.
 - `formatCents(cents): string`: rounded and signed, such as `+23¢`, `-7¢` or `0¢` (no sign on zero, also when rounding from a negative).
-- `pitchGraph(expected, cents, width): PitchGraph`:
-  - `ticks`: five `{ x, label }`, one per semitone from `expected - 2` to `expected + 2`, labelled with `formatPitch`.
+- `pitchGraph(expected, cents, width, spelling = "sharps"): PitchGraph` (F21-S03: `spelling` is a [`Spelling`](pitch.md)):
+  - `ticks`: five `{ x, label }`, one per semitone from `expected - 2` to `expected + 2`, labelled with `spellPitch(pitch, spelling)`, so a flat key shows `B♭4` and B natural stays `B4`.
   - `expectedX`: the centre.
   - `played: { x, pinned }`: `x` is linear in cents, from `SIDE_MARGIN` at -200 to `width - SIDE_MARGIN` at +200, so a tone midway between two semitones sits midway between their ticks. Beyond ±200 it is clamped to that edge and `pinned` is `"left"` or `"right"`; otherwise null.
   - `offsetLabel`: `formatCents(cents)`.

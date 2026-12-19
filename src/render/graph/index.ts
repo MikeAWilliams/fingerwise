@@ -1,4 +1,4 @@
-import { formatPitch, type Pitch } from "../../core/pitch";
+import { type Pitch, type Spelling, spellPitch } from "../../core/pitch";
 
 /** Cents shown either side of the expected pitch: two semitones. */
 export const SPAN_CENTS = 200;
@@ -30,12 +30,13 @@ export function formatCents(cents: number): string {
 /**
  * Positions for a cents axis `width` wide around `expected`. Pass written
  * pitches so the tick labels agree with the staff; `cents` is the played
- * pitch's offset from `expected`.
+ * pitch's offset from `expected`. `spelling` names the black keys on the ticks.
  */
 export function pitchGraph(
 	expected: Pitch,
 	cents: number,
 	width: number,
+	spelling: Spelling = "sharps",
 ): PitchGraph {
 	const inner = width - 2 * SIDE_MARGIN;
 	const xOf = (c: number) =>
@@ -44,7 +45,7 @@ export function pitchGraph(
 	for (let k = -2; k <= 2; k++) {
 		ticks.push({
 			x: xOf(k * 100),
-			label: formatPitch((expected + k) as Pitch),
+			label: spellPitch((expected + k) as Pitch, spelling),
 		});
 	}
 	const pinned =

@@ -8,9 +8,9 @@ Owns how a pitch is drawn on a staff. Given a pitch and staff options it works o
 
 ## Public interface
 
-- `interface StaffOptions`: `clef` ([`ClefName`](instrument.md)), `accidentals` (`"sharps"`), `keySignature` (`KeySignature`), `lowest` and `highest` ([`Pitch`](pitch.md)). The last two bound what the staff accepts.
-- `type KeySignature`: `"C" | "G" | "D" | "A" | "E" | "B" | "F#"`, VexFlow key spec names. Sharp keys only, since pitches are spelled with sharps.
-- F21-S02: the app now passes key signatures other than C to the Flashcards card (D for D major, G for E minor), so the key-signature path is used by the app and not only by tests.
+- `interface StaffOptions`: `clef` ([`ClefName`](instrument.md)), `accidentals` (a [`Spelling`](pitch.md): `"sharps"` or `"flats"`), `keySignature` (`KeySignature`), `lowest` and `highest` ([`Pitch`](pitch.md)). The last two bound what the staff accepts.
+- `type KeySignature`: `"C" | "G" | "D" | "A" | "E" | "B" | "F#" | "F"`, VexFlow key spec names: C, the sharp keys and F, the one flat key (F21-S03).
+- F21-S02, F21-S03: the app now passes key signatures other than C to the Flashcards card (D for D major, G for E minor, F for F major and D minor), so the key-signature path is used by the app and not only by tests. `noteLayout` takes the note's name from `spellPitch(pitch, options.accidentals)` (so with flats A♯4 has key `bb/4`, the B line), and compares the note's own sign with the one the key gives its letter: equal draws nothing, a plain letter the key alters draws `n` (B4 in F), otherwise the note's own sign (`#` or `b`; E♭ in F draws `b`). `NoteLayout.accidental` is `"#" | "b" | "n" | null`.
 - `noteLayout(pitch, options): NoteLayout`: `{ key, accidental, clef, annotation, keySignature }`. `key` is a VexFlow key such as `f#/4`. `accidental` is what differs from the key: `"#"` for a sharp the key does not sharp, `"n"` for a natural whose letter the key sharps, otherwise `null`. Throws `StaffRangeError` if `pitch` is outside `lowest`..`highest`. For `treble-8vb` the clef is treble with an `8vb` annotation and the key is an octave higher.
 - `noteDuration(beats): string`: the VexFlow duration for a note `beats` quarter notes long: `wd`, `w`, `hd`, `h`, `qd`, `q`, `8d`, `8`, `16d`, `16` or `32`. A length no single note can show (a tie or a tuplet) gets the longest that fits, or `32`.
 - `buildNote(layout, beats = 4): StaveNote`: a note of `noteDuration(beats)`, with an accidental modifier when the layout has one and a dot when the duration is dotted.
@@ -25,7 +25,7 @@ Owns how a pitch is drawn on a staff. Given a pitch and staff options it works o
 - `splitBeats(beats): number[]`: a length as note values (dotted at most once) to tie, longest first; a length they cannot add up to (a triplet) stays one value.
 - `StaffRangeError`.
 
-The app passes C major; sharp-key signatures are supported for tests (F01-S07). In C there is no signature, so sharps are drawn as accidentals on the note.
+The app passes C major, and with the Flashcards Scale order the scale's key (F21-S02, F21-S03); sharp-key signatures were first supported for tests (F01-S07). In C there is no signature, so sharps are drawn as accidentals on the note.
 
 ## Dependencies
 

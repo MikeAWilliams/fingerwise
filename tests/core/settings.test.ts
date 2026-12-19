@@ -1472,7 +1472,7 @@ describe("scale (F21-S02)", () => {
 			"c-major",
 		);
 		const chosen: Settings = { ...DEFAULTS, order: "scale", scale: "e-minor" };
-		for (const scale of [undefined, "G major", 1, null, "f-major"]) {
+		for (const scale of [undefined, "G major", 1, null, "g-major"]) {
 			expect(
 				validateSettings(
 					{ ...toSettingsJson(chosen), scale, delaySeconds: 5 },
@@ -1489,7 +1489,14 @@ describe("scale (F21-S02)", () => {
 	});
 
 	test("the order and scale round-trip (AC8)", () => {
-		for (const scale of ["c-major", "a-minor", "d-major", "e-minor"] as const) {
+		for (const scale of [
+			"c-major",
+			"a-minor",
+			"f-major",
+			"d-minor",
+			"d-major",
+			"e-minor",
+		] as const) {
 			const input: Settings = { ...DEFAULTS, order: "scale", scale };
 			expect(toSettingsJson(input).scale).toBe(scale);
 			expect(
@@ -1503,7 +1510,7 @@ describe("scale (F21-S02)", () => {
 		for (const raw of [without, { ...without, scale: "g-major" }]) {
 			expect(() => parseDefaults(raw, instrument)).toThrow(SettingsError);
 			expect(() => parseDefaults(raw, instrument)).toThrow(
-				'scale must be "c-major", "a-minor", "d-major" or "e-minor"',
+				'scale must be "c-major", "a-minor", "f-major", "d-minor", "d-major" or "e-minor"',
 			);
 		}
 	});

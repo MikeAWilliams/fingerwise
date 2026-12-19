@@ -129,6 +129,8 @@ describe("scale order (F21-S02)", () => {
 		expect(SCALE_KEYS).toEqual({
 			"c-major": "C",
 			"a-minor": "C",
+			"f-major": "F",
+			"d-minor": "F",
 			"d-major": "D",
 			"e-minor": "G",
 		});

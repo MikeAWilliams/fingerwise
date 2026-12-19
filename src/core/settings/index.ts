@@ -549,7 +549,7 @@ export function parseDefaults(raw: unknown, instrument: Instrument): Settings {
 	}
 	if (!isScaleId(obj.scale)) {
 		throw new SettingsError(
-			'scale must be "c-major", "a-minor", "d-major" or "e-minor"',
+			'scale must be "c-major", "a-minor", "f-major", "d-minor", "d-major" or "e-minor"',
 		);
 	}
 	if (!isPractice(obj.practice)) {

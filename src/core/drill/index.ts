@@ -106,7 +106,13 @@ export function upAndDown(ascending: readonly Pitch[]): Pitch[] {
 }
 
 /** The scales Flashcards can run, as pitches only: no key signature and no label. */
-export type ScaleId = "c-major" | "a-minor" | "d-major" | "e-minor";
+export type ScaleId =
+	| "c-major"
+	| "a-minor"
+	| "f-major"
+	| "d-minor"
+	| "d-major"
+	| "e-minor";
 
 const MAJOR_STEPS = [0, 2, 4, 5, 7, 9, 11, 12] as const;
 const MINOR_STEPS = [0, 2, 3, 5, 7, 8, 10, 12] as const;
@@ -119,6 +125,8 @@ const SCALES: readonly {
 }[] = [
 	{ id: "c-major", root: "C4", steps: MAJOR_STEPS },
 	{ id: "a-minor", root: "A3", steps: MINOR_STEPS },
+	{ id: "f-major", root: "F4", steps: MAJOR_STEPS },
+	{ id: "d-minor", root: "D4", steps: MINOR_STEPS },
 	{ id: "d-major", root: "D4", steps: MAJOR_STEPS },
 	{ id: "e-minor", root: "E4", steps: MINOR_STEPS },
 ];

@@ -1,4 +1,4 @@
-import type { Pitch } from "../core/pitch";
+import type { Pitch, Spelling } from "../core/pitch";
 import { pitchGraph } from "../render/graph";
 
 const WIDTH = 320;
@@ -13,6 +13,8 @@ interface PitchGraphProps {
 	/** The judged note's written name, shown by the played marker. */
 	playedName: string;
 	label: string;
+	/** How the tick labels name black keys; sharps when absent. */
+	spelling?: Spelling;
 }
 
 /** Where the text above a marker starts, so it stays inside the graph near the edges. */
@@ -27,8 +29,9 @@ export function PitchGraph({
 	cents,
 	playedName,
 	label,
+	spelling,
 }: PitchGraphProps) {
-	const g = pitchGraph(expected, cents, WIDTH);
+	const g = pitchGraph(expected, cents, WIDTH, spelling);
 	const { x, pinned } = g.played;
 	const dir = pinned === "left" ? -1 : 1;
 	return (

@@ -84,3 +84,29 @@ describe("offset label (AC5)", () => {
 		expect(formatCents(0.4)).toBe("0¢");
 	});
 });
+
+describe("tick spelling (F21-S03 AC4, AC5, AC6)", () => {
+	const labels = (g: ReturnType<typeof pitchGraph>) =>
+		g.ticks.map((t) => t.label);
+
+	test("flats name a black key, sharps by default", () => {
+		expect(labels(pitchGraph(pitch("A4"), 0, WIDTH, "flats"))).toEqual([
+			"G4",
+			"A♭4",
+			"A4",
+			"B♭4",
+			"B4",
+		]);
+		expect(labels(pitchGraph(pitch("A4"), 0, WIDTH))).toEqual([
+			"G4",
+			"G♯4",
+			"A4",
+			"A♯4",
+			"B4",
+		]);
+	});
+
+	test("B natural is B in flats", () => {
+		expect(labels(pitchGraph(pitch("B4"), 0, WIDTH, "flats"))).toContain("B4");
+	});
+});

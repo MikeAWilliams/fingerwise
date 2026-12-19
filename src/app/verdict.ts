@@ -1,6 +1,6 @@
 import { type Instrument, soundingPitch } from "../core/instrument";
 import { centsFrom, nearestPitch, withinTolerance } from "../core/judge";
-import { formatPitch, type Pitch } from "../core/pitch";
+import { type Pitch, type Spelling, spellPitch } from "../core/pitch";
 import { formatCents } from "../render/graph";
 
 export interface JudgedNote {
@@ -13,13 +13,17 @@ export interface JudgedNote {
 }
 
 /** The heard frequency as the nearest written note and its offset, to agree with the staff. */
-export function judgedNote(instrument: Instrument, hz: number): JudgedNote {
+export function judgedNote(
+	instrument: Instrument,
+	hz: number,
+	spelling: Spelling = "sharps",
+): JudgedNote {
 	const heard = nearestPitch(hz);
 	const pitch = (heard.pitch - instrument.transposition) as Pitch;
 	return {
 		pitch,
 		cents: heard.cents,
-		label: `${formatPitch(pitch)} ${formatCents(heard.cents)}`,
+		label: `${spellPitch(pitch, spelling)} ${formatCents(heard.cents)}`,
 	};
 }
 
@@ -37,13 +41,14 @@ export function graphLabel(
 	played: Pitch,
 	cents: number,
 	expected: Pitch,
+	spelling: Spelling = "sharps",
 ): string {
 	const rounded = Math.round(Math.abs(cents));
 	const where =
 		rounded === 0
 			? "in tune with"
 			: `${rounded} ${rounded === 1 ? "cent" : "cents"} ${cents > 0 ? "sharp" : "flat"} of`;
-	return `Played ${formatPitch(played)}, ${where} ${formatPitch(expected)}`;
+	return `Played ${spellPitch(played, spelling)}, ${where} ${spellPitch(expected, spelling)}`;
 }
 
 /**

@@ -2,6 +2,20 @@
 export type Pitch = number & { readonly __brand: "Pitch" };
 
 const NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+const FLAT_NAMES = [
+	"C",
+	"D♭",
+	"D",
+	"E♭",
+	"E",
+	"F",
+	"G♭",
+	"G",
+	"A♭",
+	"A",
+	"B♭",
+	"B",
+];
 const NAME_PATTERN = /^([A-G])([♯#]?)([0-9])$/;
 const SEMITONE_OF_LETTER: Record<string, number> = {
 	C: 0,
@@ -37,6 +51,18 @@ export function parsePitch(name: string): Pitch | null {
 /** Inverse of `parsePitch`, e.g. `C♯5`. */
 export function formatPitch(p: Pitch): string {
 	return `${NAMES[p % 12]}${Math.floor(p / 12) - 1}`;
+}
+
+/** How a black key is named: with sharps (`A♯4`) or flats (`B♭4`). Naturals are the same in both. */
+export type Spelling = "sharps" | "flats";
+
+/**
+ * A pitch's name in the given spelling. `formatPitch` is the sharps form and the one stored
+ * and parsed; this is for display only, where the key asks for flats.
+ */
+export function spellPitch(p: Pitch, spelling: Spelling): string {
+	const names = spelling === "flats" ? FLAT_NAMES : NAMES;
+	return `${names[p % 12]}${Math.floor(p / 12) - 1}`;
 }
 
 export function transpose(p: Pitch, semitones: number): Pitch {

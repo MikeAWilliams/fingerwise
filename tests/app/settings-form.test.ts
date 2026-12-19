@@ -610,11 +610,15 @@ describe("Scale list (F21-S02)", () => {
 		expect(SCALE_LABELS).toEqual({
 			"c-major": "C major",
 			"a-minor": "A minor",
+			"f-major": "F major",
+			"d-minor": "D minor",
 			"d-major": "D major",
 			"e-minor": "E minor",
 		});
 		expect(scaleOptionLabel("c-major")).toBe("C major (C4 to C5)");
 		expect(scaleOptionLabel("a-minor")).toBe("A minor (A3 to A4)");
+		expect(scaleOptionLabel("f-major")).toBe("F major (F4 to F5)");
+		expect(scaleOptionLabel("d-minor")).toBe("D minor (D4 to D5)");
 		expect(scaleOptionLabel("d-major")).toBe("D major (D4 to D5)");
 		expect(scaleOptionLabel("e-minor")).toBe("E minor (E4 to E5)");
 	});

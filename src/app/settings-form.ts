@@ -66,6 +66,8 @@ export const ORDER_DESCRIPTIONS: Record<Order, string> = {
 export const SCALE_LABELS: Record<ScaleId, string> = {
 	"c-major": "C major",
 	"a-minor": "A minor",
+	"f-major": "F major",
+	"d-minor": "D minor",
 	"d-major": "D major",
 	"e-minor": "E minor",
 };

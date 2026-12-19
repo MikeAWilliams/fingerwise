@@ -107,3 +107,30 @@ describe("tunerVerdict (F19-S02 AC6)", () => {
 		expect(tunerVerdict(2, 0.5).text).toBe("2 cents sharp");
 	});
 });
+
+describe("spelling (F21-S03 AC4, AC5, AC6)", () => {
+	const bFlat5 = pitch("A♯5");
+	const hz = 440 * 2 ** ((bFlat5 + 12 - 69) / 12);
+
+	test("judgedNote names a black key with flats on request, sharps by default", () => {
+		const sharp = judgedNote(instrument, hz);
+		const flat = judgedNote(instrument, hz, "flats");
+		expect(sharp.label.startsWith("A♯")).toBe(true);
+		expect(flat.label.startsWith("B♭")).toBe(true);
+		expect(flat.pitch).toBe(sharp.pitch);
+	});
+
+	test("a heard B natural is B, without a sign (AC5)", () => {
+		const b = 440 * 2 ** ((pitch("B5") - 69) / 12);
+		expect(judgedNote(instrument, b, "flats").label).toBe("B4 0¢");
+	});
+
+	test("graphLabel uses the spelling for both notes", () => {
+		expect(graphLabel(pitch("A♯4"), 0, pitch("A♯4"), "flats")).toBe(
+			"Played B♭4, in tune with B♭4",
+		);
+		expect(graphLabel(pitch("A♯4"), 0, pitch("A♯4"))).toBe(
+			"Played A♯4, in tune with A♯4",
+		);
+	});
+});
