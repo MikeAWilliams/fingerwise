@@ -9,6 +9,8 @@ disable-model-invocation: true
 
 Invoking this skill is the user's authorization to edit code and make local commits for this feature, nothing more. Work hands off: do not ask questions mid-run. When blocked, stop and report.
 
+You are the orchestrator (Sonnet, see CLAUDE.md#model-routing). Do not write code yourself: dispatch one `fw-implementer` subagent per story, one after another, and check each result (the commit exists, the story's items are ticked, the tree is clean) before the next. Then dispatch `fw-doc-sweeper` once after the last story. The subagents follow the sections below.
+
 ## Preconditions (check, then stop if not met)
 
 - `story-progress/<F>.md` exists with story sections. If not, tell the user to run `fw-breakdown` first.
@@ -16,7 +18,7 @@ Invoking this skill is the user's authorization to edit code and make local comm
 - The working tree is clean, except that `story-progress/<F>.md` may be new and uncommitted from `fw-breakdown`; commit it with the first story. Any other uncommitted change: stop and report.
 - `make verify` exists (lint, type-check, tests, build; see the README's Building section). If it does not, stop and report.
 
-## Per story loop
+## Per story loop (followed by `fw-implementer`)
 
 1. Take the first story section with unticked items. Read its story file, the feature design, relevant ADRs, and the architecture docs for the modules it touches.
 2. Implement exactly what the checklist and the story's acceptance criteria require. Follow the layer rule: the drill engine knows only pitch and instrument definitions. Instruments are data, not code. No scope beyond the story.
@@ -24,7 +26,7 @@ Invoking this skill is the user's authorization to edit code and make local comm
 4. Update `docs/architecture/modules/` for anything this story completed. If the story completes a mode or other major capability, or changes what the app is, update `README.md` in the same commit (the intro and the Modes section).
 5. Tick the story's checklist items in `story-progress/<F>.md`.
 6. Commit everything for the story, including the tick and doc updates, in one commit. Message: `<story ID>: <name>` (for example `F01-S02: Reveal after delay`), with a short body. Follow the harness's attribution rules for commit trailers. Do not push.
-7. Move straight on to the next story. Do not pause between stories.
+7. Return to the orchestrator, who moves straight on to the next story. Do not pause between stories.
 
 ## Stop and report, don't push through, when
 
@@ -40,6 +42,8 @@ When stopping, record what happened under Notes in the progress file, leave the 
 
 ## Finishing
 
-After the last story, verify each story's acceptance criteria against the running code or tests, check that `README.md` still describes the app (it need not list every feature, but must name every mode and stay true), tick the Closing items you can, and report which criteria are met and how, story by story. Then stop for user acceptance. Do not delete the progress file yet.
+1. Dispatch `fw-doc-sweeper`. It makes its own commit if anything was stale.
+2. Check that each story's acceptance criteria are met by the running code or tests, tick the Closing items you can, and report story by story which criteria are met and how. Gather the checks the user must do by hand into one list at the end.
+3. Stop for user acceptance. There is no automatic review: the user accepts by trying the app. Do not delete the progress file.
 
-If the user then says the feature is accepted, first confirm durable outcomes are already in the architecture docs or ADRs. Then, in a final commit (`<F>: remove progress file`), delete `story-progress/<F>.md` and set the feature's Design status to `done` in `docs/features/README.md`. Do not merge or push unless asked.
+Acceptance, the final commit and the merge are `fw-accept`'s job, run by the user. Never push or merge from here.

@@ -27,5 +27,6 @@ A short record of a decision: the context, what was chosen, what was rejected, a
 | [0014](0014-tuner-mode.md) | A third mode, Tuner, that shows whatever note is played | accepted |
 | [0015](0015-note-spelling-follows-the-key.md) | A drilled key sets the key signature and note spelling; pitch is unchanged | accepted (sharps-only without a key superseded by 0016) |
 | [0016](0016-flats-are-separate-cards.md) | Without a key, a sharp and its flat are separate cards sharing one pitch | accepted |
+| [0017](0017-orchestrated-agents.md) | One Sonnet orchestrator dispatches model-pinned subagents; `fw-accept` merges after human acceptance | accepted |
 
 Open questions are tracked under "Risks and open questions" in each feature design in [`../../features/`](../../features/).

@@ -32,7 +32,7 @@ List what you would have to assume across the whole feature. Separate:
 - **Blocking**: changes the design or the breakdown (data shapes, which module owns something, an undecided open question). Ask the user.
 - **Minor**: sensible defaults. State them in Notes and proceed.
 
-Ask all blocking questions in one batch, with a recommendation for each (AskUserQuestion for bounded choices). Do not drip questions. If a question needs a real decision, say so: it is an ADR for `fw-plan`, not something to settle here.
+Ask all blocking questions in one batch, with a recommendation for each (AskUserQuestion for bounded choices). When you run as the `fw-breakdowner` subagent you cannot ask: write nothing and return the questions with your recommendations for the orchestrator to put to the user. Do not drip questions. If a question needs a real decision, say so: it is an ADR for `fw-plan`, not something to settle here.
 
 ## What a good breakdown looks like
 
