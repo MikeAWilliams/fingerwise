@@ -4,7 +4,7 @@
 
 ## Purpose
 
-The Preact UI that wires the layers together: loads the instrument, shows a card, reveals it after a delay or on click or key press, advances to the next card, loads the tablature font and shows its license. Drawing is delegated to [`drill`](drill.md); this layer owns input and the timer.
+The Preact UI that wires the layers together. It loads the instrument and the tablature font, holds the settings, and for the chosen mode builds one flow (Flashcards, Song with Single note, Tempo or Play song, or Tuner) that owns the timers, the tone player and the microphone listener, and renders the state the flow reports. It also owns the settings view, storage, the file picker and the service worker. Choosing cards is delegated to [`drill`](drill.md) and the other core modules; this layer owns input, time and drawing the cards. See the [overview](../overview.md#modes-and-flows).
 
 ## Public interface
 
