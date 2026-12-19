@@ -1,5 +1,11 @@
 import type { Instrument } from "../instrument";
-import { isNatural, type Pitch, parsePitch, pitchesInRange } from "../pitch";
+import {
+	isNatural,
+	type Pitch,
+	parsePitch,
+	pitchesInRange,
+	type Spelling,
+} from "../pitch";
 
 /** Returns a value in [0, 1). Always injected by the caller. */
 export type RandomSource = () => number;
@@ -51,49 +57,72 @@ export function buildPool(
 	return pool;
 }
 
-/** Draw uniformly from `pool`, never repeating `previous` unless it is the only pitch. */
-export function drawPitch(
-	pool: readonly Pitch[],
-	previous: Pitch | null,
-	random: RandomSource,
-): Pitch {
-	if (pool.length === 0) throw new DrillError("the pool is empty");
-	if (pool.length === 1) return pool[0] as Pitch;
-	const candidates = pool.filter((p) => p !== previous);
-	return candidates[Math.floor(random() * candidates.length)] as Pitch;
+/** A card the drill may deal: a pitch and the spelling it is written in. */
+export interface DrillCard {
+	pitch: Pitch;
+	spelling: Spelling;
 }
 
 /**
- * Draw from `pool` with probability proportional to `weight`, never repeating `previous`
- * unless it is the only pitch. Throws `DrillError` for an empty pool or a candidate weight
- * that is not finite and positive.
+ * The cards for `pitches`, in order: each natural once, spelled with sharps; each black key
+ * twice, as a sharp then as a flat.
+ */
+export function cardPool(pitches: readonly Pitch[]): DrillCard[] {
+	return pitches.flatMap((pitch): DrillCard[] =>
+		isNatural(pitch)
+			? [{ pitch, spelling: "sharps" }]
+			: [
+					{ pitch, spelling: "sharps" },
+					{ pitch, spelling: "flats" },
+				],
+	);
+}
+
+/**
+ * Draw uniformly from `pool`, never repeating the pitch of `previous` (in either spelling)
+ * unless the pool holds only that pitch.
+ */
+export function drawCard(
+	pool: readonly DrillCard[],
+	previous: Pitch | null,
+	random: RandomSource,
+): DrillCard {
+	if (pool.length === 0) throw new DrillError("the pool is empty");
+	const others = pool.filter((c) => c.pitch !== previous);
+	const candidates = others.length > 0 ? others : pool;
+	return candidates[Math.floor(random() * candidates.length)] as DrillCard;
+}
+
+/**
+ * Draw from `pool` with probability proportional to `weight` of the card's pitch, never
+ * repeating the pitch of `previous` unless the pool holds only that pitch. Throws
+ * `DrillError` for an empty pool or a candidate weight that is not finite and positive.
  */
 export function drawWeighted(
-	pool: readonly Pitch[],
+	pool: readonly DrillCard[],
 	previous: Pitch | null,
 	weight: (pitch: Pitch) => number,
 	random: RandomSource,
-): Pitch {
+): DrillCard {
 	if (pool.length === 0) throw new DrillError("the pool is empty");
-	if (pool.length === 1) return pool[0] as Pitch;
-	const candidates = pool.filter((p) => p !== previous);
-	if (candidates.length === 0) return pool[0] as Pitch;
-	const weights = candidates.map((p) => {
-		const w = weight(p);
+	const candidates = pool.filter((c) => c.pitch !== previous);
+	if (candidates.length === 0) return drawCard(pool, previous, random);
+	const weights = candidates.map((c) => {
+		const w = weight(c.pitch);
 		if (!Number.isFinite(w) || w <= 0) {
 			throw new DrillError("a weight must be finite and above zero");
 		}
 		return w;
 	});
 	if (weights.every((w) => w === weights[0])) {
-		return drawPitch(pool, previous, random);
+		return drawCard(pool, previous, random);
 	}
 	let remaining = random() * weights.reduce((sum, w) => sum + w, 0);
 	for (let i = 0; i < candidates.length; i++) {
 		remaining -= weights[i] as number;
-		if (remaining < 0) return candidates[i] as Pitch;
+		if (remaining < 0) return candidates[i] as DrillCard;
 	}
-	return candidates[candidates.length - 1] as Pitch;
+	return candidates[candidates.length - 1] as DrillCard;
 }
 
 /**

@@ -256,7 +256,7 @@ export function cardsSummary(settings: Settings): string {
 	const range = rangeShown(settings)
 		? [
 				`${formatPitch(settings.lowest)} to ${formatPitch(settings.highest)}`,
-				settings.includeSharps ? "sharps" : "naturals",
+				settings.includeSharps ? "sharps and flats" : "naturals",
 			]
 		: [];
 	return [

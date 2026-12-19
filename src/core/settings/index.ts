@@ -171,7 +171,7 @@ export function setIncludeSharps(
 	if (snapped === null) {
 		return {
 			ok: false,
-			reason: "Turning sharps off would leave no notes in the range.",
+			reason: "Turning sharps and flats off would leave no notes in the range.",
 		};
 	}
 	return {

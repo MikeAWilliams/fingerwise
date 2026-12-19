@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
 	buildPool,
+	cardPool,
 	DrillError,
-	drawPitch,
+	drawCard,
 	fullRange,
 	type RandomSource,
 } from "../../src/core/drill";
@@ -123,19 +124,21 @@ describe("drill (AC1)", () => {
 		}
 	});
 
-	test("drawPitch reaches every pitch and never repeats", () => {
-		const pool = buildPool(instrument, {
-			...fullRange(instrument),
-			includeSharps: true,
-		});
-		const seen = new Set<Pitch>();
-		for (const previous of [null, ...pool]) {
-			const candidates = pool.filter((p) => p !== previous);
+	test("drawCard reaches every card and never repeats a pitch", () => {
+		const pool = cardPool(
+			buildPool(instrument, {
+				...fullRange(instrument),
+				includeSharps: true,
+			}),
+		);
+		const seen = new Set<(typeof pool)[number]>();
+		for (const previous of [null, ...pool.map((c) => c.pitch)]) {
+			const candidates = pool.filter((c) => c.pitch !== previous);
 			const random = stepping(candidates.length);
 			for (const _ of candidates) {
-				const next = drawPitch(pool, previous, random);
+				const next = drawCard(pool, previous, random);
 				expect(pool).toContain(next);
-				expect(next).not.toBe(previous);
+				expect(next.pitch).not.toBe(previous);
 				seen.add(next);
 			}
 		}

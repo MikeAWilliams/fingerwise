@@ -17,7 +17,7 @@ The player's settings (range, sharps flag, reveal delay, auto-advance and its de
 - `type SettingsResult`: `{ ok: true, settings } | { ok: false, reason }`. `SharpsResult` is an alias of it.
 - `class SettingsError`.
 - `snapToNaturals(lowest, highest)`: a sharp low bound moves up a semitone, a sharp high bound moves down; `null` when `lowest >= highest` results.
-- `setIncludeSharps(settings, on)`: `{ ok: true, settings }` or `{ ok: false, reason }`. On keeps the bounds; off snaps, and is blocked when snapping leaves no range.
+- `setIncludeSharps(settings, on)` (F22-S01: `includeSharps` means sharps and flats; the key and stored values are unchanged, the block reason reads "Turning sharps and flats off would leave no notes in the range."): `{ ok: true, settings }` or `{ ok: false, reason }`. On keeps the bounds; off snaps, and is blocked when snapping leaves no range.
 - `canTurnSharpsOff(settings): boolean`.
 - **Sound sum rule:** with play note and auto-advance both on, the sound delay plus the sound duration must not exceed the advance delay (the tone ends before the next card). Helpers: `soundRuleApplies(s)`, `soundFits(s)` (the sum compared with a 1e-9 tolerance, so 0.5 + 1.5 against 2 passes), `breaksSoundRule(s)` and `soundTooLongReason(s)` (`"Sound delay plus duration (2 s) is longer than the advance delay (1 s)"`).
 - `canTurnSoundOn(s)`, `canTurnAutoAdvanceOn(s)`, `setSoundEnabled(s, on)` and `setAutoAdvance(s, on)`: turning on is `{ ok: false, reason: soundTooLongReason }` when the result would break the rule; turning off always succeeds.

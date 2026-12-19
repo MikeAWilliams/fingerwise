@@ -9,12 +9,12 @@ Terms used across the docs. Add to this as the domain firms up.
 | **Written pitch**              | The pitch shown on the staff. The fingering table is keyed by it. Sounding pitch = written + transposition ([ADR 0003](architecture/decisions/0003-written-pitch-and-transposition.md)). |
 | **Transposition**              | The semitone offset from written to sounding pitch. Required in every instrument definition; a future ocarina-key setting (C/F/G) would select it. |
 | **Glyph**                      | The character in the tablature font that draws one fingering ([ADR 0002](architecture/decisions/0002-tablature-from-panzi-font.md)). |
-| **Note range**                 | The lowest and highest written pitch the player has chosen to drill, with sharps included or excluded. |
+| **Note range**                 | The lowest and highest written pitch the player has chosen to drill, with sharps and flats included or excluded. |
 | **Fingering**                  | The hole pattern (open/covered) that produces a pitch on an instrument.                          |
 | **Tablature (tab)**            | A drawn diagram of a fingering.                                                                  |
 | **Japanese / Taiwanese style** | The two common fingering systems for 12-hole ocarinas.                                           |
 | **Instrument definition**      | A JSON data file describing an instrument (range, fingering table, transposition, default clef). |
-| **Card**                       | One drill item: a pitch to be fingered.                                                          |
+| **Card**                       | One drill item: a pitch to be fingered, with the spelling it is written in. A black key is two cards, a sharp and a flat (F22). |
 | **Reveal**                     | The step after the delay where the note letter and tablature are shown.                          |
 | **Reveal delay**                  | Seconds between a card appearing and its automatic reveal. Set in settings, 0.5 to 30, default 3. Called "delay" in older docs. |
 | **Auto-advance**               | Showing the next card on its own after the advance delay, with no click or key press. A setting, default on. Off with the microphone running gives a **retry** ([F18](features/18-retry-and-tempo/design.md)). |
@@ -75,10 +75,10 @@ Terms used across the docs. Add to this as the domain firms up.
 | **Count-in**                   | One bar of clicks in the tune's meter before the first note of a timed song. |
 | **Metronome**                  | A setting under keep tempo: a click on every beat while the song plays, not just the count-in. Default off. Under **Tempo** practice from [F16](features/16-setting-clarification/design.md). |
 | **ABC notation**               | A plain-text format for tunes, used by tune books and online editors. Only its pitches are used. |
-| **Pool**                       | The set of pitches a card can be drawn from: the naturals between the low and high bounds, plus the sharps between them if sharps are included. |
+| **Pool**                       | The set of cards that can be drawn: the naturals between the low and high bounds once each, plus each black key between them as a sharp card and a flat card if sharps and flats are included. |
 | **Smart sampling**             | A setting: with judging on, random cards are drawn weighted by need instead of uniformly ([F06](features/06-smart-sampling/design.md)). Default off. |
 | **Need**                       | A pitch's score from 0 to 1 for how much work it needs; 1 when never graded. Moved towards 1 by a miss and towards 0 by a correct answer ([ADR 0007](architecture/decisions/0007-smart-sampling-by-need.md)). |
-| **Drill engine**               | The code that builds the pool and draws the next pitch. Knows only pitch and instrument definitions, never clef, staff, audio or UI. |
+| **Drill engine**               | The code that builds the pool and draws the next card. Knows only pitch and instrument definitions, never clef, staff, audio or UI. |
 | **PWA**                        | Progressive Web App: a website that can be installed to the home screen and run offline ([ADR 0004](architecture/decisions/0004-pwa-with-vite-plugin-pwa.md)). |
 | **Service worker**             | A script the browser keeps that serves cached files when there is no network. Exists only in the production build. |
 | **Precache**                   | Storing every built file in the service worker's cache on first load so the app runs offline.   |

@@ -1,7 +1,12 @@
 import type { ListenResult, PitchReading } from "../audio/listener";
-import { drawPitch, drawWeighted, type RandomSource } from "../core/drill";
+import {
+	type DrillCard,
+	drawCard,
+	drawWeighted,
+	type RandomSource,
+} from "../core/drill";
 import type { Grade, ToneTracker } from "../core/judge";
-import type { Pitch } from "../core/pitch";
+import type { Pitch, Spelling } from "../core/pitch";
 import { drawWeight, type ProgressGrade, type Scores } from "../core/progress";
 import { startRevealTimer } from "./reveal";
 
@@ -22,6 +27,8 @@ export type Listening =
 
 export interface CardState {
 	pitch: Pitch;
+	/** How the card is written; only the staff and the names follow it, never the judge. */
+	spelling: Spelling;
 	revealed: boolean;
 	/** Null while the card is hidden. */
 	verdict: Verdict | null;
@@ -57,27 +64,27 @@ export interface CardListen {
 	now(): number;
 }
 
-/** Where the next card's pitch comes from; `previous` is the card just shown, or null at the start. */
-export type PitchSource = (previous: Pitch | null) => Pitch;
+/** Where the next card comes from; `previous` is the pitch just shown, or null at the start. */
+export type CardSource = (previous: Pitch | null) => DrillCard;
 
-/** Random cards from `pool`, never the same twice in a row (unless the pool is one pitch). */
+/** Random cards from `pool`, never the same pitch twice in a row (unless the pool is one pitch). */
 export function randomSource(
-	pool: readonly Pitch[],
+	pool: readonly DrillCard[],
 	random: RandomSource,
-): PitchSource {
-	return (previous) => drawPitch(pool, previous, random);
+): CardSource {
+	return (previous) => drawCard(pool, previous, random);
 }
 
 /**
- * Random cards from `pool` weighted by need, never the same twice in a row (unless
+ * Random cards from `pool` weighted by need, never the same pitch twice in a row (unless
  * the pool is one pitch). `scores` is read on every draw, so a grade applied since
- * the last card counts.
+ * the last card counts. Both cards of a pitch share its score.
  */
 export function needSource(
-	pool: readonly Pitch[],
+	pool: readonly DrillCard[],
 	scores: () => Scores,
 	random: RandomSource,
-): PitchSource {
+): CardSource {
 	return (previous) =>
 		drawWeighted(pool, previous, (p) => drawWeight(scores(), p), random);
 }
@@ -87,17 +94,17 @@ export function needSource(
  * index and ignores `previous` (a pitch occurs twice in a turn, so `previous` cannot tell
  * up from down); a grade never reaches it.
  */
-export function sequenceSource(turn: readonly Pitch[]): PitchSource {
+export function sequenceSource(turn: readonly DrillCard[]): CardSource {
 	let index = 0;
 	return () => {
-		const pitch = turn[index] as Pitch;
+		const card = turn[index] as DrillCard;
 		index = (index + 1) % turn.length;
-		return pitch;
+		return card;
 	};
 }
 
 export interface CardFlowOptions {
-	next: PitchSource;
+	next: CardSource;
 	delayMs: number;
 	/** How long a revealed card waits before the next one; null turns auto-advance off. */
 	advanceDelayMs: number | null;
@@ -325,10 +332,11 @@ export function createCardFlow({
 		cancelTone();
 		windowOpen = false;
 		dealt++;
-		const pitch = next(previous);
+		const { pitch, spelling } = next(previous);
 		if (!listen) {
 			show({
 				pitch,
+				spelling,
 				revealed: false,
 				verdict: null,
 				retry: null,
@@ -340,6 +348,7 @@ export function createCardFlow({
 		if (unavailable) {
 			show({
 				pitch,
+				spelling,
 				revealed: false,
 				verdict: null,
 				retry: null,
@@ -351,6 +360,7 @@ export function createCardFlow({
 		if (streamRunning) {
 			show({
 				pitch,
+				spelling,
 				revealed: false,
 				verdict: null,
 				retry: null,
@@ -363,6 +373,7 @@ export function createCardFlow({
 		// The reveal delay and the window wait until the stream runs or fails.
 		show({
 			pitch,
+			spelling,
 			revealed: false,
 			verdict: null,
 			retry: null,

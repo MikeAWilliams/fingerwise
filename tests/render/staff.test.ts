@@ -224,3 +224,44 @@ describe("flat spelling (F21-S03)", () => {
 		expect(noteLayout(p("A♯4"), options).key).toBe("a#/4");
 	});
 });
+
+describe("flat cards in C (F22-S01 AC4)", () => {
+	const flats: StaffOptions = { ...options, accidentals: "flats" };
+	const FLAT_KEYS: Record<string, string> = {
+		"A♯3": "bb/3",
+		"C♯4": "db/4",
+		"D♯4": "eb/4",
+		"F♯4": "gb/4",
+		"G♯4": "ab/4",
+		"A♯4": "bb/4",
+		"C♯5": "db/5",
+		"D♯5": "eb/5",
+	};
+
+	test("every black key from A3 to F5 gets a flat sign on the flat's own line", () => {
+		for (const [name, key] of Object.entries(FLAT_KEYS)) {
+			const layout = noteLayout(p(name), flats);
+			expect(layout.key).toBe(key);
+			expect(layout.accidental).toBe("b");
+		}
+	});
+
+	test("B♭4 sits on the B line", () => {
+		const flatLine = (
+			buildNote(noteLayout(p("A♯4"), flats)).getKeyProps()[0] as {
+				line: number;
+			}
+		).line;
+		expect(flatLine).toBe(line("B4"));
+	});
+
+	test("naturals get no sign", () => {
+		for (const name of ["A3", "C4", "E4", "B4", "F5"]) {
+			expect(noteLayout(p(name), flats).accidental).toBeNull();
+		}
+	});
+
+	test("the stave has no key signature", () => {
+		expect(flats.keySignature).toBe("C");
+	});
+});
