@@ -38,7 +38,7 @@ Use the templates in [`../templates/`](../templates/). Stories are durable specs
 | 19  | Tuner mode                     | done          |
 | 20  | Clearer settings               | done          |
 | 21  | Flashcard orders               | done          |
-| 22  | Flat cards                     | designed      |
+| 22  | Flat cards                     | done          |
 
 Story numbers within a feature are never reused or closed up: F04 has no S01, because its spike story was removed (its work is [ADR 0005](../architecture/decisions/0005-yin-pitch-detector.md) and the [research note](../research/pitch-detection-spike.md)).
 
