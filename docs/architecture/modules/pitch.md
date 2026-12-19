@@ -6,7 +6,7 @@
 
 The single internal pitch representation. Every other layer converts to and from it.
 
-A `Pitch` is a branded MIDI note number (C4 = 60, A4 = 69). MIDI makes transposition and ranges plain arithmetic. Names use sharps only, with `♯` (U+266F).
+A `Pitch` is a branded MIDI note number (C4 = 60, A4 = 69). MIDI makes transposition and ranges plain arithmetic. Names use sharps only by default, with `♯` (U+266F); `spellPitch` gives the flat spelling (see below).
 
 ## Public interface
 

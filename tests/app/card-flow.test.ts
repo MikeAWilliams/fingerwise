@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
 	type CardListen,
+	type CardSource,
 	type CardState,
 	type CardTone,
 	createCardFlow,
 	needSource,
-	type PitchSource,
 	randomSource,
 	sequenceSource,
 } from "../../src/app/card-flow";
 import type { ListenResult, PitchReading } from "../../src/audio/listener";
+import type { DrillCard } from "../../src/core/drill";
 import { createToneTracker, DEFAULT_THRESHOLDS } from "../../src/core/judge";
 import type { Pitch } from "../../src/core/pitch";
 import {
@@ -19,7 +20,9 @@ import {
 	type Scores,
 } from "../../src/core/progress";
 
-const POOL = [60, 62, 64, 65] as Pitch[];
+const PITCHES = [60, 62, 64, 65] as Pitch[];
+const sharp = (pitch: Pitch): DrillCard => ({ pitch, spelling: "sharps" });
+const POOL = PITCHES.map(sharp);
 const NONE = { grade: "none" };
 const DELAY = 3000;
 const ADVANCE = 2000;
@@ -68,6 +71,7 @@ describe("createCardFlow", () => {
 		flow.step();
 		expect(last()).toEqual({
 			pitch: first,
+			spelling: "sharps",
 			revealed: true,
 			verdict: NONE,
 			listening: "off",
@@ -110,6 +114,7 @@ describe("createCardFlow", () => {
 		expect(states).toHaveLength(count + 1);
 		expect(last()).toEqual({
 			pitch: first,
+			spelling: "sharps",
 			revealed: true,
 			verdict: NONE,
 			listening: "off",
@@ -142,6 +147,7 @@ describe("createCardFlow", () => {
 		vi.advanceTimersByTime(DELAY);
 		expect(last()).toEqual({
 			pitch: first,
+			spelling: "sharps",
 			revealed: true,
 			verdict: NONE,
 			listening: "off",
@@ -150,6 +156,7 @@ describe("createCardFlow", () => {
 		vi.advanceTimersByTime(ADVANCE - 1);
 		expect(last()).toEqual({
 			pitch: first,
+			spelling: "sharps",
 			revealed: true,
 			verdict: NONE,
 			listening: "off",
@@ -172,6 +179,7 @@ describe("createCardFlow", () => {
 		vi.advanceTimersByTime(ADVANCE - 1);
 		expect(last()).toEqual({
 			pitch: first,
+			spelling: "sharps",
 			revealed: true,
 			verdict: NONE,
 			listening: "off",
@@ -188,6 +196,7 @@ describe("createCardFlow", () => {
 		vi.advanceTimersByTime(ADVANCE);
 		expect(last()).toEqual({
 			pitch: first,
+			spelling: "sharps",
 			revealed: false,
 			verdict: null,
 			listening: "off",
@@ -198,6 +207,7 @@ describe("createCardFlow", () => {
 		expect(states).toHaveLength(count + 1);
 		expect(last()).toEqual({
 			pitch: first,
+			spelling: "sharps",
 			revealed: true,
 			verdict: NONE,
 			listening: "off",
@@ -220,6 +230,7 @@ describe("createCardFlow", () => {
 		expect(states.slice(count)).toEqual([
 			{
 				pitch: second,
+				spelling: "sharps",
 				revealed: true,
 				verdict: NONE,
 				listening: "off",
@@ -444,7 +455,7 @@ describe("createCardFlow listen", () => {
 			tracker?: CardListen["tracker"];
 			tone?: CardTone | null;
 			grade?: CardListen["grade"];
-			next?: PitchSource;
+			next?: CardSource;
 		} = {},
 	) {
 		const listener = new FakeListener();
@@ -542,6 +553,7 @@ describe("createCardFlow listen", () => {
 		play(listener, 440, 900);
 		expect(last()).toMatchObject({
 			pitch: shown,
+			spelling: "sharps",
 			revealed: true,
 			verdict: { grade: "correct", frequency: 440 },
 		});
@@ -788,7 +800,7 @@ describe("createCardFlow listen", () => {
 	});
 	test("a card is judged against its own pitch", async () => {
 		const { flow, listener, graded } = listenSetup({
-			next: () => 69 as Pitch,
+			next: () => sharp(69 as Pitch),
 		});
 		flow.start();
 		await settle();
@@ -830,6 +842,7 @@ describe("createCardFlow listen", () => {
 			play(listener, 494, 900);
 			expect(last()).toMatchObject({
 				pitch: shown,
+				spelling: "sharps",
 				revealed: true,
 				verdict: { grade: "incorrect", frequency: 494 },
 				retry: "listening",
@@ -848,6 +861,66 @@ describe("createCardFlow listen", () => {
 			vi.advanceTimersByTime(20);
 			expect(last()).toMatchObject({ revealed: false, retry: null });
 			expect(last().pitch).not.toBe(shown);
+		});
+
+		test("a flat card keeps its spelling from deal to reveal, verdict and retry (F22-S01)", async () => {
+			const flat: DrillCard = { pitch: 70 as Pitch, spelling: "flats" };
+			const { flow, listener, graded } = listenSetup({
+				retryAdvanceMs: RETRY,
+				next: () => flat,
+			});
+			flow.start();
+			expect(last()).toMatchObject({ pitch: 70, spelling: "flats" });
+			await settle();
+			expect(last()).toMatchObject({ pitch: 70, spelling: "flats" });
+			play(listener, 494, 900);
+			expect(last()).toMatchObject({
+				pitch: 70,
+				spelling: "flats",
+				revealed: true,
+				verdict: { grade: "incorrect", frequency: 494 },
+				retry: "listening",
+			});
+			vi.advanceTimersByTime(600);
+			playUntil(listener, 440, (st) => st.retry === "right");
+			expect(last()).toMatchObject({
+				pitch: 70,
+				spelling: "flats",
+				retry: "right",
+			});
+			// The judge saw only the pitch.
+			expect(graded.every((g) => g.pitch === 70)).toBe(true);
+		});
+
+		test("both spellings of a pitch grade the same pitch (F22-S01 AC7)", async () => {
+			const pitches: Pitch[] = [];
+			for (const spelling of ["sharps", "flats"] as const) {
+				const card: DrillCard = { pitch: 70 as Pitch, spelling };
+				const grades: Pitch[] = [];
+				const listener = new FakeListener();
+				const flow = createCardFlow({
+					next: () => card,
+					delayMs: DELAY,
+					advanceDelayMs: null,
+					listen: {
+						listener,
+						tracker: createToneTracker(DEFAULT_THRESHOLDS),
+						grade: (pitch) => {
+							pitches.push(pitch);
+							return "correct";
+						},
+						now: () => Date.now(),
+					},
+					onGraded: (pitch) => grades.push(pitch),
+					onChange: (st) => states.push(st),
+				});
+				flow.start();
+				await settle();
+				vi.advanceTimersByTime(DELAY);
+				expect(grades).toEqual([70]);
+				flow.stop();
+			}
+			expect(pitches.every((p) => p === 70)).toBe(true);
 		});
 
 		test("a timed reveal listens too, and the right note moves on", async () => {
@@ -1114,18 +1187,18 @@ describe("cards drawn by need (F06-S04)", () => {
 
 	test("needSource draws by weight and never the previous", () => {
 		const weights = new Map<Pitch, number>([
-			[POOL[0] as Pitch, 1],
-			[POOL[1] as Pitch, 3],
+			[PITCHES[0] as Pitch, 1],
+			[PITCHES[1] as Pitch, 3],
 		]);
-		const pool = [POOL[0], POOL[1]] as Pitch[];
+		const pool = [POOL[0], POOL[1]] as DrillCard[];
 		const source = needSource(
 			pool,
 			() => weights,
 			() => 0.6,
 		);
 		// Candidates minus the previous: one pitch left, so it is drawn.
-		expect(source(POOL[0] as Pitch)).toBe(POOL[1]);
-		expect(source(POOL[1] as Pitch)).toBe(POOL[0]);
+		expect(source(PITCHES[0] as Pitch)).toBe(POOL[1]);
+		expect(source(PITCHES[1] as Pitch)).toBe(POOL[0]);
 		// With no previous, a random of 0.6 falls past the first weight (0.25 of the total).
 		expect(source(null)).toBe(POOL[1]);
 		expect(
@@ -1139,26 +1212,26 @@ describe("cards drawn by need (F06-S04)", () => {
 
 	test("a scores change is seen by the next draw", () => {
 		let scores: Scores = emptyScores();
-		const pool = [POOL[0], POOL[1]] as Pitch[];
+		const pool = [POOL[0], POOL[1]] as DrillCard[];
 		const source = needSource(
 			pool,
 			() => scores,
 			() => 0.5,
 		);
 		expect(source(null)).toBe(POOL[1]);
-		scores = new Map([[POOL[1] as Pitch, 0]]);
+		scores = new Map([[PITCHES[1] as Pitch, 0]]);
 		// POOL[1] now weighs the floor, 0.05 against 1: 0.5 lands on the first.
 		expect(source(null)).toBe(POOL[0]);
 	});
 
 	test("scores for pitches outside a narrowed pool are used again after widening", () => {
-		const missed = POOL[3] as Pitch;
+		const missed = PITCHES[3] as Pitch;
 		let scores: Scores = emptyScores();
 		for (let k = 0; k < 20; k++) scores = applyGrade(scores, missed, "correct");
 		let r = 0;
 		const sweep = () => (r++ % 1000) / 1000;
 		const narrow = needSource(
-			[POOL[0], POOL[1]] as Pitch[],
+			[POOL[0], POOL[1]] as DrillCard[],
 			() => scores,
 			sweep,
 		);
@@ -1168,7 +1241,7 @@ describe("cards drawn by need (F06-S04)", () => {
 		r = 0;
 		const wide = needSource(POOL, () => scores, sweep);
 		let drawn = 0;
-		for (let k = 0; k < 1000; k++) if (wide(null) === missed) drawn++;
+		for (let k = 0; k < 1000; k++) if (wide(null).pitch === missed) drawn++;
 		// The floor, 0.05 against three at 1, is about 1.6 percent, not a quarter.
 		expect(drawn).toBeGreaterThan(0);
 		expect(drawn).toBeLessThan(40);
@@ -1281,7 +1354,7 @@ describe("cards drawn by need (F06-S04)", () => {
 });
 
 describe("sequenceSource (F21-S01)", () => {
-	const TURN = [60, 62, 64, 62] as Pitch[];
+	const TURN = ([60, 62, 64, 62] as Pitch[]).map(sharp);
 
 	test("two full turns, starting at the first note (AC3, AC6)", () => {
 		const next = sequenceSource(TURN);
@@ -1291,16 +1364,18 @@ describe("sequenceSource (F21-S01)", () => {
 
 	test("it ignores previous, so a repeated pitch cannot confuse up from down", () => {
 		const next = sequenceSource(TURN);
-		expect([next(62 as Pitch), next(62 as Pitch), next(62 as Pitch)]).toEqual([
-			60, 62, 64,
-		]);
+		expect(
+			[next(62 as Pitch), next(62 as Pitch), next(62 as Pitch)].map(
+				(c) => c.pitch,
+			),
+		).toEqual([60, 62, 64]);
 	});
 
 	test("a new source starts at the bottom again (AC6)", () => {
 		const a = sequenceSource(TURN);
 		a(null);
 		a(null);
-		expect(sequenceSource(TURN)(null)).toBe(60);
+		expect(sequenceSource(TURN)(null).pitch).toBe(60);
 	});
 
 	test("a flow with a miss, a retry and taps keeps the order (AC5)", () => {

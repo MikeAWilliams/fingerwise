@@ -7,9 +7,14 @@ import {
 	poolFor,
 	SCALE_KEYS,
 } from "../../src/app/flashcards";
-import { SCALE_IDS, scaleNotes, upAndDown } from "../../src/core/drill";
+import {
+	type DrillCard,
+	SCALE_IDS,
+	scaleNotes,
+	upAndDown,
+} from "../../src/core/drill";
 import { loadInstrument } from "../../src/core/instrument";
-import { type Pitch, parsePitch } from "../../src/core/pitch";
+import { isNatural, type Pitch, parsePitch } from "../../src/core/pitch";
 import { emptyScores } from "../../src/core/progress";
 import { parseDefaults, type Settings } from "../../src/core/settings";
 import { noteLayout, type StaffOptions } from "../../src/render/staff";
@@ -18,6 +23,14 @@ const instrument = loadInstrument(alto);
 const base = parseDefaults(defaults, instrument);
 const p = (name: string) => parsePitch(name) as Pitch;
 const scores = () => emptyScores();
+const SCALE_SPELLING = {
+	"c-major": "sharps",
+	"a-minor": "sharps",
+	"f-major": "flats",
+	"d-minor": "flats",
+	"d-major": "sharps",
+	"e-minor": "sharps",
+} as const;
 const STAFF: StaffOptions = {
 	clef: instrument.defaultClef,
 	accidentals: "sharps",
@@ -26,15 +39,24 @@ const STAFF: StaffOptions = {
 	highest: instrument.highest,
 };
 
-function deal(settings: Settings, count: number, random = () => 0): Pitch[] {
+function dealCards(
+	settings: Settings,
+	count: number,
+	random = () => 0,
+): DrillCard[] {
 	const next = flashcardSource(settings, instrument, scores, random);
-	const out: Pitch[] = [];
+	const out: DrillCard[] = [];
 	let previous: Pitch | null = null;
 	for (let i = 0; i < count; i++) {
-		previous = next(previous);
-		out.push(previous);
+		const card = next(previous);
+		previous = card.pitch;
+		out.push(card);
 	}
 	return out;
+}
+
+function deal(settings: Settings, count: number, random = () => 0): Pitch[] {
+	return dealCards(settings, count, random).map((c) => c.pitch);
 }
 
 describe("poolFor", () => {
@@ -138,21 +160,108 @@ describe("scale order (F21-S02)", () => {
 
 	test("no note of any scale needs a sign of its own in its key (AC4)", () => {
 		for (const scale of SCALE_IDS) {
-			const staff = flashcardStaff({ ...base, order: "scale", scale }, STAFF);
+			const staff = flashcardStaff(
+				{ ...base, order: "scale", scale },
+				STAFF,
+				SCALE_SPELLING[scale],
+			);
 			for (const note of scaleNotes(scale)) {
 				expect(noteLayout(note, staff).accidental).toBeNull();
 			}
 		}
 	});
 
-	test("flashcardStaff is base itself unless the order is Scale", () => {
-		expect(flashcardStaff({ ...base, order: "random" }, STAFF)).toBe(STAFF);
+	test("flashcardStaff is base itself unless Scale or the spelling differs", () => {
+		expect(flashcardStaff({ ...base, order: "random" }, STAFF, "sharps")).toBe(
+			STAFF,
+		);
 		expect(
-			flashcardStaff({ ...base, order: "up-down", scale: "d-major" }, STAFF),
+			flashcardStaff(
+				{ ...base, order: "up-down", scale: "d-major" },
+				STAFF,
+				"sharps",
+			),
 		).toBe(STAFF);
 		expect(
-			flashcardStaff({ ...base, order: "scale", scale: "d-major" }, STAFF)
-				.keySignature,
+			flashcardStaff(
+				{ ...base, order: "scale", scale: "d-major" },
+				STAFF,
+				"sharps",
+			).keySignature,
 		).toBe("D");
+	});
+
+	test("every scale's notes and spellings are as before (AC8)", () => {
+		for (const scale of SCALE_IDS) {
+			const s: Settings = { ...base, order: "scale", scale };
+			const turn = upAndDown(scaleNotes(scale));
+			const cards = dealCards(s, turn.length);
+			expect(cards.map((c) => c.pitch)).toEqual(turn);
+			for (const c of cards) expect(c.spelling).toBe(SCALE_SPELLING[scale]);
+		}
+	});
+});
+
+describe("flat cards (F22-S01)", () => {
+	test("Random over the full range deals both spellings of black keys (AC2)", () => {
+		const s: Settings = { ...base, order: "random" };
+		let i = 0;
+		const cards = dealCards(s, 400, () => ((i++ * 7) % 101) / 101);
+		const black = cards.filter((c) => !isNatural(c.pitch));
+		expect(black.some((c) => c.spelling === "sharps")).toBe(true);
+		expect(black.some((c) => c.spelling === "flats")).toBe(true);
+		for (const c of cards.filter((c) => isNatural(c.pitch))) {
+			expect(c.spelling).toBe("sharps");
+		}
+		for (let k = 1; k < cards.length; k++) {
+			expect((cards[k] as DrillCard).pitch).not.toBe(
+				(cards[k - 1] as DrillCard).pitch,
+			);
+		}
+	});
+
+	test("with the box unticked only naturals are dealt (AC3)", () => {
+		const s: Settings = { ...base, order: "random", includeSharps: false };
+		let i = 0;
+		const cards = dealCards(s, 100, () => ((i++ * 7) % 101) / 101);
+		expect(cards.every((c) => isNatural(c.pitch))).toBe(true);
+	});
+
+	test("Up and down climbs in sharps and comes down in flats, two turns (F22-S02 AC1, AC2)", () => {
+		const s: Settings = {
+			...base,
+			order: "up-down",
+			lowest: p("A4"),
+			highest: p("B4"),
+		};
+		const cards = dealCards(s, 8).map((c) => `${c.pitch}:${c.spelling}`);
+		const turn = [
+			`${p("A4")}:sharps`,
+			`${p("A♯4")}:sharps`,
+			`${p("B4")}:sharps`,
+			`${p("A♯4")}:flats`,
+		];
+		expect(cards).toEqual([...turn, ...turn]);
+	});
+
+	test("Up and down with the box unticked is naturals, all sharps (F22-S02 AC3)", () => {
+		const s: Settings = {
+			...base,
+			order: "up-down",
+			lowest: p("A4"),
+			highest: p("C5"),
+			includeSharps: false,
+		};
+		const turn = [p("A4"), p("B4"), p("C5"), p("B4")];
+		expect(dealCards(s, 8)).toEqual(
+			[...turn, ...turn].map((pitch) => ({ pitch, spelling: "sharps" })),
+		);
+	});
+
+	test("flashcardStaff for a flat card outside Scale has flats and key C (AC4)", () => {
+		const staff = flashcardStaff({ ...base, order: "random" }, STAFF, "flats");
+		expect(staff.accidentals).toBe("flats");
+		expect(staff.keySignature).toBe("C");
+		expect(staff).not.toBe(STAFF);
 	});
 });

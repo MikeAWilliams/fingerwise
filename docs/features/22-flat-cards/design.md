@@ -1,6 +1,6 @@
 # F22: Flat cards
 
-- **Status:** designed
+- **Status:** done
 
 > Shaped in dialog on 2026-12-14. Values marked *default* were not discussed and are open to change in review. Built after [F21](../21-flashcard-orders/design.md).
 

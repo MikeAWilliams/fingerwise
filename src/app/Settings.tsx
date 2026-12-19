@@ -390,7 +390,7 @@ export function Settings({
 									if (result.ok) onChange(result.settings);
 								}}
 							/>
-							Include sharps
+							Include sharps and flats
 						</label>
 						{!blocked.ok && <p class="settings-note">{blocked.reason}</p>}
 					</>

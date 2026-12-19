@@ -25,7 +25,7 @@ Owns how a pitch is drawn on a staff. Given a pitch and staff options it works o
 - `splitBeats(beats): number[]`: a length as note values (dotted at most once) to tie, longest first; a length they cannot add up to (a triplet) stays one value.
 - `StaffRangeError`.
 
-The app passes C major, and with the Flashcards Scale order the scale's key (F21-S02, F21-S03); sharp-key signatures were first supported for tests (F01-S07). In C there is no signature, so sharps are drawn as accidentals on the note.
+The app passes C major, and with the Flashcards Scale order the scale's key (F21-S02, F21-S03); sharp-key signatures were first supported for tests (F01-S07). In C there is no signature, so sharps are drawn as accidentals on the note. Since F22-S01 the app also passes flats with key C for a flat card in Random: each black key gets a `b` on the flat's own line and the stave has no key signature.
 
 ## Dependencies
 

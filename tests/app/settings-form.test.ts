@@ -175,7 +175,7 @@ describe("applyAdvanceDelayInput", () => {
 describe("cardsSummary", () => {
 	test("default settings", () => {
 		expect(cardsSummary(settings("A3", "F5"))).toBe(
-			"A3 to F5, sharps, reveal 3 s, advance 3 s",
+			"A3 to F5, sharps and flats, reveal 3 s, advance 3 s",
 		);
 	});
 	test("sharps off says naturals", () => {
@@ -185,7 +185,9 @@ describe("cardsSummary", () => {
 	});
 	test("auto-advance off says advance off", () => {
 		const s = { ...settings("A3", "F5"), autoAdvance: false };
-		expect(cardsSummary(s)).toBe("A3 to F5, sharps, reveal 3 s, advance off");
+		expect(cardsSummary(s)).toBe(
+			"A3 to F5, sharps and flats, reveal 3 s, advance off",
+		);
 	});
 	test("half-second delays", () => {
 		const s = {
@@ -194,7 +196,7 @@ describe("cardsSummary", () => {
 			advanceDelaySeconds: 2.5,
 		};
 		expect(cardsSummary(s)).toBe(
-			"C4 to E5, sharps, reveal 0.5 s, advance 2.5 s",
+			"C4 to E5, sharps and flats, reveal 0.5 s, advance 2.5 s",
 		);
 	});
 });

@@ -33,7 +33,7 @@ Every error is an `InstrumentError` whose message names the offending field (dot
 | --------------- | ------- | --------------------------------------------------------- |
 | `lowest`        | string  | Note name (`A3`, `C♯5`) inside the instrument's written range, below `highest`. |
 | `highest`       | string  | Note name inside the written range.                       |
-| `includeSharps` | boolean | When false, `lowest` and `highest` must be naturals.      |
+| `includeSharps` | boolean | Include sharps and flats (F22): black keys come as sharp and flat cards. When false, only naturals, and `lowest` and `highest` must be naturals. |
 | `delaySeconds`  | number  | Reveal delay. Finite, 0.5 to 30 inclusive.                |
 | `autoAdvance`   | boolean | Whether the next card appears on its own after the reveal. |
 | `advanceDelaySeconds` | number | Advance delay, counted from the reveal. Finite, 0.5 to 30 inclusive. |

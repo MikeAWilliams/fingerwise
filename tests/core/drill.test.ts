@@ -2,8 +2,10 @@ import { describe, expect, test } from "vitest";
 import alto from "../../data/instruments/ocarina-12-taiwanese.json";
 import {
 	buildPool,
+	cardPool,
+	type DrillCard,
 	DrillError,
-	drawPitch,
+	drawCard,
 	drawWeighted,
 	fullRange,
 	isScaleId,
@@ -12,10 +14,16 @@ import {
 	type ScaleId,
 	scaleNotes,
 	upAndDown,
+	upAndDownCards,
 } from "../../src/core/drill";
 import drillSource from "../../src/core/drill/index.ts?raw";
 import { loadInstrument } from "../../src/core/instrument";
-import { formatPitch, type Pitch, parsePitch } from "../../src/core/pitch";
+import {
+	formatPitch,
+	isNatural,
+	type Pitch,
+	parsePitch,
+} from "../../src/core/pitch";
 
 const instrument = loadInstrument(alto);
 
@@ -99,82 +107,116 @@ describe("buildPool (AC1)", () => {
 	});
 });
 
-describe("drawPitch", () => {
-	const pool = buildPool(instrument, {
+const cards = (pitches: readonly Pitch[]): DrillCard[] => cardPool(pitches);
+
+describe("cardPool (F22-S01 AC2, AC3)", () => {
+	const all = buildPool(instrument, {
 		...fullRange(instrument),
 		includeSharps: true,
 	});
 
-	test("AC2: every candidate is returned exactly once, with and without a previous", () => {
-		for (const previous of [null, pool[3] as Pitch]) {
-			const candidates = pool.filter((p) => p !== previous);
+	test("AC2: the full range has 29 cards over 21 pitches, a sharp and a flat per black key", () => {
+		const pool = cardPool(all);
+		expect(pool).toHaveLength(29);
+		expect(new Set(pool.map((c) => c.pitch)).size).toBe(21);
+		const black = all.filter((p) => !isNatural(p));
+		expect(black).toHaveLength(8);
+		for (const p of black) {
+			expect(pool.filter((c) => c.pitch === p).map((c) => c.spelling)).toEqual([
+				"sharps",
+				"flats",
+			]);
+		}
+	});
+
+	test("AC3: naturals only gives one sharps-spelled card each", () => {
+		const naturals = buildPool(instrument, {
+			...fullRange(instrument),
+			includeSharps: false,
+		});
+		const pool = cardPool(naturals);
+		expect(pool).toHaveLength(naturals.length);
+		expect(pool.every((c) => c.spelling === "sharps")).toBe(true);
+	});
+});
+
+describe("drawCard", () => {
+	const pool = cards(
+		buildPool(instrument, { ...fullRange(instrument), includeSharps: true }),
+	);
+
+	test("every candidate is returned exactly once, with and without a previous", () => {
+		for (const previous of [null, (pool[3] as DrillCard).pitch]) {
+			const candidates = pool.filter((c) => c.pitch !== previous);
 			const random = stepping(candidates.length);
-			const drawn = candidates.map(() => drawPitch(pool, previous, random));
+			const drawn = candidates.map(() => drawCard(pool, previous, random));
 			expect(drawn).toEqual(candidates);
 		}
 	});
 
-	test("AC2: a random just below 1 stays in bounds", () => {
-		const drawn = drawPitch(pool, null, () => 0.9999999999999999);
-		expect(drawn).toBe(pool[pool.length - 1]);
+	test("a random just below 1 stays in bounds", () => {
+		expect(drawCard(pool, null, () => 0.9999999999999999)).toBe(
+			pool[pool.length - 1],
+		);
 	});
 
-	test("AC3: never returns the previous pitch", () => {
-		for (const previous of pool) {
+	test("AC6: never repeats the previous pitch in either spelling", () => {
+		for (const { pitch: previous } of pool) {
 			for (let i = 0; i < 40; i++) {
-				const drawn = drawPitch(pool, previous, () => i / 40);
-				expect(drawn).not.toBe(previous);
+				expect(drawCard(pool, previous, () => i / 40).pitch).not.toBe(previous);
 			}
 		}
 	});
 
-	test("AC3: a pool of two alternates", () => {
-		const two = [pitch("C4"), pitch("D4")];
-		expect(drawPitch(two, two[0] as Pitch, () => 0.5)).toBe(two[1]);
-		expect(drawPitch(two, two[1] as Pitch, () => 0.5)).toBe(two[0]);
+	test("a pool of two pitches alternates", () => {
+		const two = cards([pitch("C4"), pitch("D4")]);
+		expect(drawCard(two, pitch("C4"), () => 0.5).pitch).toBe(pitch("D4"));
+		expect(drawCard(two, pitch("D4"), () => 0.5).pitch).toBe(pitch("C4"));
 	});
 
-	test("AC4: a pool of one returns it again", () => {
-		const one = [pitch("C4")];
-		expect(drawPitch(one, pitch("C4"), () => 0.5)).toBe(pitch("C4"));
-		expect(drawPitch(one, null, () => 0.5)).toBe(pitch("C4"));
+	test("a pool of one pitch returns it again, even in two spellings", () => {
+		const one = cards([pitch("C4")]);
+		expect(drawCard(one, pitch("C4"), () => 0.5)).toBe(one[0]);
+		expect(drawCard(one, null, () => 0.5)).toBe(one[0]);
+		const sharpFlat = cards([pitch("C♯4")]);
+		expect(sharpFlat).toHaveLength(2);
+		expect(drawCard(sharpFlat, pitch("C♯4"), () => 0.9)).toBe(sharpFlat[1]);
 	});
 
 	test("an empty pool throws DrillError", () => {
-		expect(() => drawPitch([], null, () => 0)).toThrow(DrillError);
+		expect(() => drawCard([], null, () => 0)).toThrow(DrillError);
 	});
 });
 
 describe("drawWeighted (F06-S01 AC6 to AC8)", () => {
-	const pool = buildPool(instrument, {
-		...fullRange(instrument),
-		includeSharps: true,
-	});
+	const pool = cards(
+		buildPool(instrument, { ...fullRange(instrument), includeSharps: true }),
+	);
 	const one = (): number => 1;
 
 	test("AC6: draws in proportion to weight under a stepping random", () => {
-		const two = [pitch("C4"), pitch("D4")];
-		const weight = (p: Pitch): number => (p === two[0] ? 1 : 3);
+		const two = cards([pitch("C4"), pitch("D4")]);
+		const weight = (p: Pitch): number => (p === pitch("C4") ? 1 : 3);
 		const random = stepping(4000);
 		const counts = new Map<Pitch, number>();
 		for (let i = 0; i < 4000; i++) {
-			const p = drawWeighted(two, null, weight, random);
-			counts.set(p, (counts.get(p) ?? 0) + 1);
+			const c = drawWeighted(two, null, weight, random);
+			counts.set(c.pitch, (counts.get(c.pitch) ?? 0) + 1);
 		}
-		expect(counts.get(two[0] as Pitch)).toBe(1000);
-		expect(counts.get(two[1] as Pitch)).toBe(3000);
+		expect(counts.get(pitch("C4"))).toBe(1000);
+		expect(counts.get(pitch("D4"))).toBe(3000);
 	});
 
-	test("AC6: every candidate is reachable and the previous is never drawn", () => {
-		const previous = pool[3] as Pitch;
+	test("AC6: every candidate is reachable and the previous pitch is never drawn", () => {
+		const previous = (pool[3] as DrillCard).pitch;
 		const weight = (p: Pitch): number => 1 + (p % 5);
-		const seen = new Set<Pitch>();
+		const seen = new Set<DrillCard>();
 		for (let i = 0; i < 500; i++) {
 			const drawn = drawWeighted(pool, previous, weight, () => i / 500);
-			expect(drawn).not.toBe(previous);
+			expect(drawn.pitch).not.toBe(previous);
 			seen.add(drawn);
 		}
-		expect(seen.size).toBe(pool.length - 1);
+		expect(seen.size).toBe(pool.filter((c) => c.pitch !== previous).length);
 	});
 
 	test("AC6: a random just below 1 gives the last candidate", () => {
@@ -184,17 +226,40 @@ describe("drawWeighted (F06-S01 AC6 to AC8)", () => {
 		);
 	});
 
-	test("AC7: a pool of one returns it, even as previous", () => {
-		const single = [pitch("C4")];
-		expect(drawWeighted(single, pitch("C4"), one, () => 0.5)).toBe(pitch("C4"));
-		expect(drawWeighted(single, null, one, () => 0.5)).toBe(pitch("C4"));
+	test("AC7: both cards of a black key are weighted alike", () => {
+		const black = pitch("C♯4");
+		const seen: Pitch[] = [];
+		const weight = (p: Pitch): number => {
+			seen.push(p);
+			return p === black ? 2 : 1;
+		};
+		const two = cards([black, pitch("D4")]);
+		const counts = { sharps: 0, flats: 0 };
+		const random = stepping(3000);
+		for (let i = 0; i < 3000; i++) {
+			const c = drawWeighted(two, null, weight, random);
+			if (c.pitch === black) counts[c.spelling]++;
+		}
+		expect(counts.sharps).toBe(counts.flats);
+		expect(counts.sharps + counts.flats).toBe(2400);
+		expect(seen).toContain(black);
 	});
 
-	test("AC7: an empty pool throws DrillError", () => {
+	test("a pool of one pitch returns a card, even as previous", () => {
+		const single = cards([pitch("C4")]);
+		expect(drawWeighted(single, pitch("C4"), one, () => 0.5)).toBe(single[0]);
+		expect(drawWeighted(single, null, one, () => 0.5)).toBe(single[0]);
+		const two = cards([pitch("C♯4")]);
+		expect(drawWeighted(two, pitch("C♯4"), one, () => 0.5).pitch).toBe(
+			pitch("C♯4"),
+		);
+	});
+
+	test("an empty pool throws DrillError", () => {
 		expect(() => drawWeighted([], null, one, () => 0)).toThrow(DrillError);
 	});
 
-	test("AC7: a weight that is not finite and positive throws DrillError", () => {
+	test("a weight that is not finite and positive throws DrillError", () => {
 		for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
 			expect(() =>
 				drawWeighted(
@@ -207,9 +272,9 @@ describe("drawWeighted (F06-S01 AC6 to AC8)", () => {
 		}
 	});
 
-	test("AC8: equal weights match drawPitch for any random value", () => {
+	test("equal weights match drawCard for any random value", () => {
 		const randoms = [0, 0.001, 0.25, 0.5, 0.77, 0.9999999999999999];
-		for (const previous of [null, pool[3] as Pitch]) {
+		for (const previous of [null, (pool[3] as DrillCard).pitch]) {
 			for (const r of randoms) {
 				expect(
 					drawWeighted(
@@ -218,9 +283,79 @@ describe("drawWeighted (F06-S01 AC6 to AC8)", () => {
 						() => 0.4,
 						() => r,
 					),
-				).toBe(drawPitch(pool, previous, () => r));
+				).toBe(drawCard(pool, previous, () => r));
 			}
 		}
+	});
+});
+
+describe("upAndDownCards (F22-S02)", () => {
+	const spelled = (cards: DrillCard[]) =>
+		cards.map((c) => `${formatPitch(c.pitch)}:${c.spelling[0]}`);
+
+	test("AC1: A4, A♯4, B4 gives A, A♯, B, B♭", () => {
+		const turn = upAndDownCards([pitch("A4"), pitch("A♯4"), pitch("B4")]);
+		expect(spelled(turn)).toEqual(["A4:s", "A♯4:s", "B4:s", "A♯4:f"]);
+	});
+
+	test("AC2: black keys at both ends are played once per turn, as sharps", () => {
+		const turn = upAndDownCards([
+			pitch("A♯3"),
+			pitch("B3"),
+			pitch("C4"),
+			pitch("C♯4"),
+		]);
+		expect(spelled(turn)).toEqual([
+			"A♯3:s",
+			"B3:s",
+			"C4:s",
+			"C♯4:s",
+			"C4:s",
+			"B3:s",
+		]);
+		expect(turn.filter((c) => c.pitch === pitch("A♯3"))).toHaveLength(1);
+		expect(turn.filter((c) => c.pitch === pitch("C♯4"))).toHaveLength(1);
+	});
+
+	test("AC3: naturals only equals upAndDown, every card sharps", () => {
+		const pool = buildPool(instrument, {
+			...fullRange(instrument),
+			includeSharps: false,
+		});
+		const turn = upAndDownCards(pool);
+		expect(turn.map((c) => c.pitch)).toEqual(upAndDown(pool));
+		expect(turn.every((c) => c.spelling === "sharps")).toBe(true);
+	});
+
+	test("the full range has the pitches of upAndDown, flats only on the way down", () => {
+		const pool = buildPool(instrument, {
+			...fullRange(instrument),
+			includeSharps: true,
+		});
+		const turn = upAndDownCards(pool);
+		expect(turn.map((c) => c.pitch)).toEqual(upAndDown(pool));
+		expect(
+			turn.slice(0, pool.length).every((c) => c.spelling === "sharps"),
+		).toBe(true);
+		expect(
+			turn
+				.slice(pool.length)
+				.every((c) => c.spelling === (isNatural(c.pitch) ? "sharps" : "flats")),
+		).toBe(true);
+	});
+
+	test("one and two notes", () => {
+		expect(upAndDownCards([pitch("C♯4")])).toEqual([
+			{ pitch: pitch("C♯4"), spelling: "sharps" },
+		]);
+		expect(spelled(upAndDownCards([pitch("C4"), pitch("C♯4")]))).toEqual([
+			"C4:s",
+			"C♯4:s",
+		]);
+	});
+
+	test("an empty list throws DrillError", () => {
+		expect(() => upAndDownCards([])).toThrow(DrillError);
 	});
 });
 

@@ -344,10 +344,12 @@ export function App() {
 	// song as played: a copy at that tempo, which the flows read as the song's own.
 	const tempo = song === null ? null : chosenTempo(song, settings.songTempo);
 	const played = useMemo(() => withTempo(song, tempo), [song, tempo]);
-	// `Staff` redraws when the options object changes, so this is made only when the settings do.
+	// `Staff` redraws when the options object changes, so this is made only when the settings
+	// or the card's spelling do.
+	const cardSpelling = card?.spelling ?? "sharps";
 	const cardStaff = useMemo(
-		() => flashcardStaff(settings, STAFF_OPTIONS),
-		[settings],
+		() => flashcardStaff(settings, STAFF_OPTIONS, cardSpelling),
+		[settings, cardSpelling],
 	);
 	const songTempo = tempo ?? DEFAULT_TEMPO;
 	const timeline = useMemo(
