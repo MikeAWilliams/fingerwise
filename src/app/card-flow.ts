@@ -82,6 +82,20 @@ export function needSource(
 		drawWeighted(pool, previous, (p) => drawWeight(scores(), p), random);
 }
 
+/**
+ * Cards along `turn`, one turn after another, starting at `turn[0]`. It keeps its own
+ * index and ignores `previous` (a pitch occurs twice in a turn, so `previous` cannot tell
+ * up from down); a grade never reaches it.
+ */
+export function sequenceSource(turn: readonly Pitch[]): PitchSource {
+	let index = 0;
+	return () => {
+		const pitch = turn[index] as Pitch;
+		index = (index + 1) % turn.length;
+		return pitch;
+	};
+}
+
 export interface CardFlowOptions {
 	next: PitchSource;
 	delayMs: number;

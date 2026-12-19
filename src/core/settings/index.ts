@@ -1,3 +1,4 @@
+import { isScaleId, type ScaleId } from "../drill";
 import type { Instrument } from "../instrument";
 import { formatPitch, isNatural, type Pitch, parsePitch } from "../pitch";
 
@@ -22,6 +23,13 @@ export function isPractice(value: unknown): value is Practice {
 	return value === "single" || value === "tempo";
 }
 
+/** How Flashcards deals its cards: at random, or up the range and back down. */
+export type Order = "random" | "up-down" | "scale";
+
+export function isOrder(value: unknown): value is Order {
+	return value === "random" || value === "up-down" || value === "scale";
+}
+
 export interface Settings {
 	lowest: Pitch;
 	highest: Pitch;
@@ -36,6 +44,9 @@ export interface Settings {
 	smartSampling: boolean;
 	toleranceCents: number;
 	mode: Mode;
+	order: Order;
+	/** With the Scale order: which scale. Kept while another order is chosen. */
+	scale: ScaleId;
 	practice: Practice;
 	/** Single note: seconds before the fingering shows. */
 	fingeringDelaySeconds: number;
@@ -66,6 +77,8 @@ export interface SettingsJson {
 	smartSampling: boolean;
 	toleranceCents: number;
 	mode: Mode;
+	order: Order;
+	scale: ScaleId;
 	practice: Practice;
 	/** Single note: seconds before the fingering shows. */
 	fingeringDelaySeconds: number;
@@ -121,6 +134,8 @@ export function toSettingsJson(settings: Settings): SettingsJson {
 		smartSampling: settings.smartSampling,
 		toleranceCents: settings.toleranceCents,
 		mode: settings.mode,
+		order: settings.order,
+		scale: settings.scale,
 		practice: settings.practice,
 		fingeringDelaySeconds: settings.fingeringDelaySeconds,
 		singleAdvanceDelaySeconds: settings.singleAdvanceDelaySeconds,
@@ -170,9 +185,14 @@ export function soundRuleApplies(s: Settings): boolean {
 	return s.soundEnabled && s.autoAdvance;
 }
 
-/** Smart sampling draws by need, which takes the judge's grades and a random draw, so it needs judging and Flashcards. */
-export function smartSamplingApplies(s: Settings): boolean {
+/** Grades are stored only while the stored smart sampling setting and judging are on, in Flashcards, whatever the order. */
+export function gradesRecorded(s: Settings): boolean {
 	return s.smartSampling && s.judgeEnabled && s.mode === "flashcards";
+}
+
+/** Smart sampling draws by need, which takes the judge's grades and a random draw, so it needs recorded grades and the Random order. */
+export function smartSamplingApplies(s: Settings): boolean {
+	return gradesRecorded(s) && s.order === "random";
 }
 
 /** Tempo times the whole song, so it needs Song mode with the Tempo practice. */
@@ -390,6 +410,8 @@ export function validateSettings(
 				: "single"
 			: null;
 	const mode = isMode(obj.mode) ? obj.mode : (oldMode ?? defaults.mode);
+	const order = isOrder(obj.order) ? obj.order : defaults.order;
+	const scale = isScaleId(obj.scale) ? obj.scale : defaults.scale;
 	const practice = isPractice(obj.practice)
 		? obj.practice
 		: (oldPractice ?? defaults.practice);
@@ -445,6 +467,8 @@ export function validateSettings(
 		smartSampling,
 		toleranceCents,
 		mode,
+		order,
+		scale,
 		practice,
 		fingeringDelaySeconds,
 		singleAdvanceDelaySeconds,
@@ -520,6 +544,14 @@ export function parseDefaults(raw: unknown, instrument: Instrument): Settings {
 	if (!isMode(obj.mode)) {
 		throw new SettingsError('mode must be "flashcards", "song" or "tuner"');
 	}
+	if (!isOrder(obj.order)) {
+		throw new SettingsError('order must be "random", "up-down" or "scale"');
+	}
+	if (!isScaleId(obj.scale)) {
+		throw new SettingsError(
+			'scale must be "c-major", "a-minor", "f-major", "d-minor", "d-major" or "e-minor"',
+		);
+	}
 	if (!isPractice(obj.practice)) {
 		throw new SettingsError('practice must be "single" or "tempo"');
 	}
@@ -591,6 +623,8 @@ export function parseDefaults(raw: unknown, instrument: Instrument): Settings {
 		smartSampling: obj.smartSampling,
 		toleranceCents: obj.toleranceCents,
 		mode: obj.mode,
+		order: obj.order,
+		scale: obj.scale,
 		practice: obj.practice,
 		fingeringDelaySeconds: obj.fingeringDelaySeconds,
 		singleAdvanceDelaySeconds: obj.singleAdvanceDelaySeconds,

@@ -380,3 +380,45 @@ describe("tuneChoice with dropped tunes (F17-S01 AC5)", () => {
 		expect(tuneLabels([blank, song(null)])).toEqual(["Tune 1", "Tune 2"]);
 	});
 });
+
+describe("Flashcards title (F21-S01 AC2, AC8)", () => {
+	test("Up and down shows its name, Random shows none", () => {
+		expect(
+			headerSong({ ...flashcards, order: "up-down" }, null, false),
+		).toEqual({
+			title: "Up and down",
+		});
+		expect(headerSong({ ...flashcards, order: "random" }, null, false)).toEqual(
+			{
+				title: null,
+			},
+		);
+	});
+
+	test("nothing shows while Settings is open", () => {
+		expect(headerSong({ ...flashcards, order: "up-down" }, null, true)).toEqual(
+			{
+				title: null,
+			},
+		);
+	});
+});
+
+describe("Scale title (F21-S02 AC6)", () => {
+	test("each scale's name; nothing while Settings is open", () => {
+		const scale: Settings = { ...flashcards, order: "scale" };
+		expect(headerSong({ ...scale, scale: "c-major" }, null, false).title).toBe(
+			"C major",
+		);
+		expect(headerSong({ ...scale, scale: "a-minor" }, null, false).title).toBe(
+			"A minor",
+		);
+		expect(headerSong({ ...scale, scale: "d-major" }, null, false).title).toBe(
+			"D major",
+		);
+		expect(headerSong({ ...scale, scale: "e-minor" }, null, false).title).toBe(
+			"E minor",
+		);
+		expect(headerSong(scale, null, true).title).toBeNull();
+	});
+});

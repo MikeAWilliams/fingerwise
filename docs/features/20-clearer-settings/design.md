@@ -1,6 +1,6 @@
 # F20: Clearer settings
 
-- **Status:** designed
+- **Status:** done
 
 > A quick fix (`quick-fix/clearer-settings`), shaped in dialog on 2026-11-29. The Settings button is easy to find and the mode-first layout of [F16](../16-setting-clarification/design.md) works, but the three modes do not say what they do, and the settings that change the most (Practice, Judge my playing) are folded away where only exploring finds them. Values marked *default* were not discussed and are open to change in review.
 

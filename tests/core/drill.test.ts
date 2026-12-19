@@ -6,7 +6,12 @@ import {
 	drawPitch,
 	drawWeighted,
 	fullRange,
+	isScaleId,
 	type RandomSource,
+	SCALE_IDS,
+	type ScaleId,
+	scaleNotes,
+	upAndDown,
 } from "../../src/core/drill";
 import drillSource from "../../src/core/drill/index.ts?raw";
 import { loadInstrument } from "../../src/core/instrument";
@@ -231,5 +236,78 @@ describe("AC10: imports and randomness", () => {
 
 	test("never calls Math.random", () => {
 		expect(drillSource).not.toContain("Math.random");
+	});
+});
+
+describe("upAndDown (F21-S01 AC3)", () => {
+	const notes = (n: number) =>
+		Array.from({ length: n }, (_, i) => (60 + i) as Pitch);
+
+	test("1 note gives that note, 2 give both", () => {
+		expect(upAndDown(notes(1))).toEqual([60]);
+		expect(upAndDown(notes(2))).toEqual([60, 61]);
+	});
+
+	test("3 and 8 notes go up and back without repeating the ends", () => {
+		expect(upAndDown(notes(3))).toEqual([60, 61, 62, 61]);
+		expect(upAndDown(notes(8))).toEqual([
+			60, 61, 62, 63, 64, 65, 66, 67, 66, 65, 64, 63, 62, 61,
+		]);
+	});
+
+	test("the full pool, with and without sharps, plays each end once per turn", () => {
+		for (const includeSharps of [true, false]) {
+			const pool = buildPool(instrument, {
+				lowest: instrument.lowest,
+				highest: instrument.highest,
+				includeSharps,
+			});
+			const turn = upAndDown(pool);
+			expect(turn.length).toBe(pool.length * 2 - 2);
+			expect(turn.filter((p) => p === pool[0])).toHaveLength(1);
+			expect(turn.filter((p) => p === pool[pool.length - 1])).toHaveLength(1);
+			expect(turn.slice(0, pool.length)).toEqual(pool);
+			const twice = [...turn, ...turn];
+			for (let i = 1; i < twice.length; i++)
+				expect(twice[i]).not.toBe(twice[i - 1]);
+		}
+	});
+
+	test("an empty list throws", () => {
+		expect(() => upAndDown([])).toThrow(DrillError);
+	});
+});
+
+describe("scales (F21-S02)", () => {
+	const SCALES: [ScaleId, string[]][] = [
+		["c-major", ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"]],
+		["a-minor", ["A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4"]],
+		["f-major", ["F4", "G4", "A4", "A♯4", "C5", "D5", "E5", "F5"]],
+		["d-minor", ["D4", "E4", "F4", "G4", "A4", "A♯4", "C5", "D5"]],
+		["d-major", ["D4", "E4", "F♯4", "G4", "A4", "B4", "C♯5", "D5"]],
+		["e-minor", ["E4", "F♯4", "G4", "A4", "B4", "C5", "D5", "E5"]],
+	];
+
+	test("the list is in order and isScaleId knows it (AC2)", () => {
+		expect(SCALE_IDS).toEqual(SCALES.map(([id]) => id));
+		for (const id of SCALE_IDS) expect(isScaleId(id)).toBe(true);
+		for (const bad of ["G major", "", null, 1])
+			expect(isScaleId(bad)).toBe(false);
+	});
+
+	test.each(SCALES)(
+		"%s has the exact notes, root to root (AC2, AC3)",
+		(id, expected) => {
+			expect(names(scaleNotes(id))).toEqual(expected);
+		},
+	);
+
+	test("every note lies inside the instrument's range", () => {
+		for (const id of SCALE_IDS) {
+			for (const p of scaleNotes(id)) {
+				expect(p).toBeGreaterThanOrEqual(instrument.lowest);
+				expect(p).toBeLessThanOrEqual(instrument.highest);
+			}
+		}
 	});
 });

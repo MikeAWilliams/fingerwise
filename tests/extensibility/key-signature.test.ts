@@ -107,3 +107,39 @@ describe("accidentals follow the key (AC5)", () => {
 		);
 	});
 });
+
+describe("F major with flats (F21-S03)", () => {
+	const inF: StaffOptions = {
+		...inC("treble"),
+		accidentals: "flats",
+		keySignature: "F",
+	};
+
+	test("B♭4 sits on the B line with no sign (AC2)", () => {
+		const layout = noteLayout(p("A♯4"), inF);
+		expect(layout.key).toBe("bb/4");
+		expect(layout.accidental).toBeNull();
+		expect(accidentalMods(p("A♯4"), inF)).toEqual([]);
+	});
+
+	test("B natural gets a natural, E♭ a flat (AC2)", () => {
+		expect(noteLayout(p("B4"), inF).accidental).toBe("n");
+		expect(noteLayout(p("D♯4"), inF).accidental).toBe("b");
+		expect(accidentalMods(p("D♯4"), inF)).toEqual(["b"]);
+	});
+
+	test("the stave has the F signature", () => {
+		const layout = noteLayout(p("F4"), inF);
+		expect(keySpecs(buildStave(layout, 0, 0, 200))).toEqual(["F"]);
+	});
+
+	test("the sharp keys and C draw as before (AC6)", () => {
+		expect(
+			noteLayout(p("F♯4"), { ...inC("treble"), keySignature: "G" }).accidental,
+		).toBeNull();
+		expect(noteLayout(p("F♯4"), inC("treble")).accidental).toBe("#");
+		expect(
+			noteLayout(p("F4"), { ...inC("treble"), keySignature: "G" }).accidental,
+		).toBe("n");
+	});
+});

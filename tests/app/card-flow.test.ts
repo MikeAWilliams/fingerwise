@@ -7,6 +7,7 @@ import {
 	needSource,
 	type PitchSource,
 	randomSource,
+	sequenceSource,
 } from "../../src/app/card-flow";
 import type { ListenResult, PitchReading } from "../../src/audio/listener";
 import { createToneTracker, DEFAULT_THRESHOLDS } from "../../src/core/judge";
@@ -1276,5 +1277,45 @@ describe("cards drawn by need (F06-S04)", () => {
 		await settle();
 		flow.step();
 		expect(last().revealed).toBe(true);
+	});
+});
+
+describe("sequenceSource (F21-S01)", () => {
+	const TURN = [60, 62, 64, 62] as Pitch[];
+
+	test("two full turns, starting at the first note (AC3, AC6)", () => {
+		const next = sequenceSource(TURN);
+		const got = Array.from({ length: 8 }, () => next(null));
+		expect(got).toEqual([...TURN, ...TURN]);
+	});
+
+	test("it ignores previous, so a repeated pitch cannot confuse up from down", () => {
+		const next = sequenceSource(TURN);
+		expect([next(62 as Pitch), next(62 as Pitch), next(62 as Pitch)]).toEqual([
+			60, 62, 64,
+		]);
+	});
+
+	test("a new source starts at the bottom again (AC6)", () => {
+		const a = sequenceSource(TURN);
+		a(null);
+		a(null);
+		expect(sequenceSource(TURN)(null)).toBe(60);
+	});
+
+	test("a flow with a miss, a retry and taps keeps the order (AC5)", () => {
+		const flow = createCardFlow({
+			next: sequenceSource(TURN),
+			delayMs: DELAY,
+			advanceDelayMs: null,
+			onChange: (s) => states.push(s),
+		});
+		flow.start();
+		for (let i = 0; i < 6; i++) {
+			flow.step();
+			flow.step();
+		}
+		const shown = states.filter((s) => !s.revealed).map((s) => s.pitch);
+		expect(shown).toEqual([60, 62, 64, 62, 60, 62, 64]);
 	});
 });

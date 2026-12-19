@@ -2,6 +2,7 @@ import { type DroppedTune, isDroppedTune } from "../abc";
 import { MIN_GRADED_MS } from "../core/coverage";
 import type { Settings } from "../core/settings";
 import { DEFAULT_TEMPO, type Song } from "../core/song";
+import { ORDER_LABELS, SCALE_LABELS } from "./settings-form";
 import { chosenTune } from "./song-form";
 
 /** "♩ = N" for a tempo in quarter notes per minute, rounded to a whole number. */
@@ -11,7 +12,8 @@ export function tempoText(quartersPerMinute: number): string {
 
 /**
  * The title the header shows, or null: it needs Song mode and a titled song.
- * Flashcards show none, and nothing shows while Settings is open. The tempo is
+ * Flashcards show "Up and down" with that order and none with Random, and nothing shows
+ * while Settings is open. The tempo is
  * the header's tempo list (`tempoChoice`).
  */
 export function headerSong(
@@ -20,6 +22,13 @@ export function headerSong(
 	open: boolean,
 ): { title: string | null } {
 	if (open) return { title: null };
+	if (settings.mode === "flashcards") {
+		if (settings.order === "scale")
+			return { title: SCALE_LABELS[settings.scale] };
+		return {
+			title: settings.order === "up-down" ? ORDER_LABELS["up-down"] : null,
+		};
+	}
 	return {
 		title: settings.mode === "song" && song?.title ? song.title : null,
 	};

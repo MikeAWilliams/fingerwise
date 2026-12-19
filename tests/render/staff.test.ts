@@ -212,3 +212,15 @@ describe("the fingering strip (F16-S02 AC3)", () => {
 		);
 	});
 });
+
+describe("flat spelling (F21-S03)", () => {
+	test("B♭4 in C with flats has key bb/4 and a flat sign", () => {
+		const flats: StaffOptions = { ...options, accidentals: "flats" };
+		expect(noteLayout(p("A♯4"), flats).key).toBe("bb/4");
+		expect(noteLayout(p("A♯4"), flats).accidental).toBe("b");
+	});
+
+	test("sharps are unchanged", () => {
+		expect(noteLayout(p("A♯4"), options).key).toBe("a#/4");
+	});
+});

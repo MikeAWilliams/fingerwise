@@ -1,9 +1,14 @@
 import { Accidental, Dot, Stave, StaveNote } from "vexflow/bravura";
 import type { ClefName } from "../../core/instrument";
-import { formatPitch, type Pitch } from "../../core/pitch";
+import {
+	formatPitch,
+	type Pitch,
+	type Spelling,
+	spellPitch,
+} from "../../core/pitch";
 
-/** VexFlow key spec names. Sharp keys only, since pitches are spelled with sharps. */
-export type KeySignature = "C" | "G" | "D" | "A" | "E" | "B" | "F#";
+/** VexFlow key spec names: C, the sharp keys and F, the one flat key (F21-S03). */
+export type KeySignature = "C" | "G" | "D" | "A" | "E" | "B" | "F#" | "F";
 
 /** The letters each key sharps. */
 const SHARPED_LETTERS: Record<KeySignature, readonly string[]> = {
@@ -14,11 +19,25 @@ const SHARPED_LETTERS: Record<KeySignature, readonly string[]> = {
 	E: ["f", "c", "g", "d"],
 	B: ["f", "c", "g", "d", "a"],
 	"F#": ["f", "c", "g", "d", "a", "e"],
+	F: [],
+};
+
+/** The letters each key flats. */
+const FLATTED_LETTERS: Record<KeySignature, readonly string[]> = {
+	C: [],
+	G: [],
+	D: [],
+	A: [],
+	E: [],
+	B: [],
+	"F#": [],
+	F: ["b"],
 };
 
 export interface StaffOptions {
 	clef: ClefName;
-	accidentals: "sharps";
+	/** How black keys are named; the sign on a note follows from it and the key. */
+	accidentals: Spelling;
 	keySignature: KeySignature;
 	lowest: Pitch;
 	highest: Pitch;
@@ -26,7 +45,7 @@ export interface StaffOptions {
 
 export interface NoteLayout {
 	key: string;
-	accidental: "#" | "n" | null;
+	accidental: "#" | "b" | "n" | null;
 	clef: "treble" | "bass";
 	annotation: "8vb" | undefined;
 	keySignature: KeySignature;
@@ -39,7 +58,7 @@ export class StaffRangeError extends Error {
 	}
 }
 
-const NAME_PATTERN = /^([A-G])(♯?)([0-9])$/;
+const NAME_PATTERN = /^([A-G])([♯♭]?)([0-9])$/;
 
 /** Where `pitch` sits on the staff described by `options`. Throws `StaffRangeError` outside its range. */
 export function noteLayout(pitch: Pitch, options: StaffOptions): NoteLayout {
@@ -49,18 +68,26 @@ export function noteLayout(pitch: Pitch, options: StaffOptions): NoteLayout {
 			`${name} is outside the staff range ${formatPitch(options.lowest)}..${formatPitch(options.highest)}`,
 		);
 	}
-	const match = NAME_PATTERN.exec(name) as RegExpExecArray;
+	const match = NAME_PATTERN.exec(
+		spellPitch(pitch, options.accidentals),
+	) as RegExpExecArray;
 	const letter = (match[1] as string).toLowerCase();
-	const sharp = match[2] ? "#" : "";
+	const sign = match[2] === "♯" ? "#" : match[2] === "♭" ? "b" : "";
 	const octave = Number(match[3]);
 	const { keySignature } = options;
-	// Only what differs from the key signature is drawn on the note.
-	const keySharps = SHARPED_LETTERS[keySignature].includes(letter);
-	const accidental = sharp ? (keySharps ? null : "#") : keySharps ? "n" : null;
+	// Only what differs from the key signature is drawn on the note: the note's own sign
+	// when the key gives its letter another, "n" for a plain letter the key alters.
+	const keySign = SHARPED_LETTERS[keySignature].includes(letter)
+		? "#"
+		: FLATTED_LETTERS[keySignature].includes(letter)
+			? "b"
+			: "";
+	const accidental =
+		sign === keySign ? null : sign === "" ? "n" : (sign as "#" | "b");
 
 	if (options.clef === "treble-8vb") {
 		return {
-			key: `${letter}${sharp}/${octave + 1}`,
+			key: `${letter}${sign}/${octave + 1}`,
 			accidental,
 			clef: "treble",
 			annotation: "8vb",
@@ -68,7 +95,7 @@ export function noteLayout(pitch: Pitch, options: StaffOptions): NoteLayout {
 		};
 	}
 	return {
-		key: `${letter}${sharp}/${octave}`,
+		key: `${letter}${sign}/${octave}`,
 		accidental,
 		clef: options.clef,
 		annotation: undefined,

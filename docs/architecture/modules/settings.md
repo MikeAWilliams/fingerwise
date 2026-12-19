@@ -29,7 +29,9 @@ The player's settings (range, sharps flag, reveal delay, auto-advance and its de
   3. `lowest >= highest` resets both bounds to the defaults.
   4. With sharps off, the bounds are snapped; if that is blocked, the bounds and the flag reset to the defaults.
   5. If the result breaks the sound sum rule, the sound delay, sound duration and advance delay all reset to the defaults; every other field is kept.
-- `smartSamplingApplies(settings): boolean`: `smartSampling && judgeEnabled && mode === "flashcards"`, the one test for whether cards are drawn by need (used from F06-S04). A song never turns it off, it simply is not drawn from the pool. It is false for Tuner.
+- `type Order = "random" | "up-down"` and `isOrder(value)` (F21-S01, `"scale"` added in F21-S02): how Flashcards deals its cards. `scale: ScaleId` (F21-S02, from [drill](drill.md)) is the chosen scale, kept while another order is chosen; it goes through the same places as `order`: a missing or invalid one resets alone to the defaults' (C major), and `parseDefaults` throws `scale must be "c-major", "a-minor", "d-major" or "e-minor"`. `gradesRecorded` is true and `smartSamplingApplies` false with Scale. `order` is a `Settings` and `SettingsJson` field; `validateSettings` resets a missing or invalid one alone to the defaults' (so old data gets Random), and `parseDefaults` throws `order must be "random", "up-down" or "scale"`.
+- `gradesRecorded(settings): boolean` (F21-S01): `smartSampling && judgeEnabled && mode === "flashcards"`, the one test for whether grades are stored, whatever the order.
+- `smartSamplingApplies(settings): boolean`: `gradesRecorded(settings) && order === "random"`, the one test for whether cards are drawn by need (used from F06-S04) and the priority shows. A song never turns it off, it simply is not drawn from the pool. It is false for Tuner and for Up and down.
 - `tempoApplies(settings): boolean`: `mode === "song" && practice === "tempo"`, the one test for whether the song is played in time (F08-S02, renamed from `keepTempoApplies` in F16). False for Tuner, as are `singleNoteApplies`, `metronomeApplies` and `scoringAfterApplies`: each tests for Song mode or Flashcards, so none needed a change (F19-S01).
 - `singleNoteApplies(settings): boolean`: `mode === "song" && practice === "single"` (F16).
 - `metronomeApplies(settings): boolean`: `tempoApplies(settings) && metronome` (F08-S04).
@@ -38,7 +40,7 @@ The player's settings (range, sharps flag, reveal delay, auto-advance and its de
 
 ## Dependencies
 
-`../pitch` and `../instrument` only. No JSON import, no storage, no framework or browser API.
+`../pitch`, `../instrument` and `../drill` (for `ScaleId` and `isScaleId`, F21-S02) only. No JSON import, no storage, no framework or browser API.
 
 ## Tests
 

@@ -1,6 +1,7 @@
 import { Fragment, type JSX } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { type AbcProblem, loadAbcFile, parseAbc } from "../abc";
+import { SCALE_IDS } from "../core/drill";
 import type { Instrument } from "../core/instrument";
 import { formatPitch, type Pitch } from "../core/pitch";
 import {
@@ -30,7 +31,9 @@ import {
 	applyDelayInput,
 	applyFingeringDelayInput,
 	applyModeInput,
+	applyOrderInput,
 	applyPracticeInput,
+	applyScaleInput,
 	applyScoringInput,
 	applySingleAdvanceDelayInput,
 	applyToleranceInput,
@@ -46,19 +49,25 @@ import {
 	MODE_DESCRIPTIONS,
 	MODE_LABELS,
 	metronomeShown,
+	ORDER_DESCRIPTIONS,
+	ORDER_LABELS,
 	PRACTICE_DESCRIPTIONS,
 	PRACTICE_LABELS,
 	RESET_CONFIRM,
+	rangeShown,
 	SCORING_DESCRIPTIONS,
 	SCORING_LABELS,
 	type SettingsSection,
 	SINGLE_ADVANCE_NOTE,
+	scaleOptionLabel,
+	scaleShown,
 	scoringShown,
 	settingsSections,
 	singleAdvanceDisabled,
 	singleNoteSummary,
 	smartSamplingDisabled,
 	smartSamplingNote,
+	smartSamplingShown,
 	soundSummary,
 	type TimingField,
 } from "./settings-form";
@@ -202,6 +211,33 @@ export function Settings({
 				descriptions={MODE_DESCRIPTIONS}
 				onChange={(v) => onChange(applyModeInput(settings, v))}
 			/>
+			{settings.mode === "flashcards" && (
+				<ChoiceSet
+					legend="Order"
+					name="order"
+					value={settings.order}
+					labels={ORDER_LABELS}
+					descriptions={ORDER_DESCRIPTIONS}
+					onChange={(v) => onChange(applyOrderInput(settings, v))}
+				/>
+			)}
+			{scaleShown(settings) && (
+				<label>
+					Scale
+					<select
+						value={settings.scale}
+						onChange={(e) =>
+							onChange(applyScaleInput(settings, e.currentTarget.value))
+						}
+					>
+						{SCALE_IDS.map((id) => (
+							<option key={id} value={id}>
+								{scaleOptionLabel(id)}
+							</option>
+						))}
+					</select>
+				</label>
+			)}
 			{settings.mode === "song" && (
 				<ChoiceSet
 					legend="Practice"
@@ -297,62 +333,68 @@ export function Settings({
 				title="Cards"
 				summary={cardsSummary(settings)}
 				hasMessage={
-					!blocked.ok || autoAdvanceLocked || advanceRejection !== null
+					(rangeShown(settings) && !blocked.ok) ||
+					autoAdvanceLocked ||
+					advanceRejection !== null
 				}
 				initiallyOpen
 			>
-				<label>
-					Lowest note
-					<select
-						value={settings.lowest}
-						onChange={(e) =>
-							onChange({
-								...settings,
-								lowest: Number(e.currentTarget.value) as Pitch,
-							})
-						}
-					>
-						{lowestOptions(instrument, settings).map((p) => (
-							<option key={p} value={p}>
-								{formatPitch(p)}
-							</option>
-						))}
-					</select>
-				</label>
-				<label>
-					Highest note
-					<select
-						value={settings.highest}
-						onChange={(e) =>
-							onChange({
-								...settings,
-								highest: Number(e.currentTarget.value) as Pitch,
-							})
-						}
-					>
-						{highestOptions(instrument, settings).map((p) => (
-							<option key={p} value={p}>
-								{formatPitch(p)}
-							</option>
-						))}
-					</select>
-				</label>
-				<label>
-					<input
-						type="checkbox"
-						checked={settings.includeSharps}
-						disabled={sharpsLocked}
-						onChange={(e) => {
-							const result = setIncludeSharps(
-								settings,
-								e.currentTarget.checked,
-							);
-							if (result.ok) onChange(result.settings);
-						}}
-					/>
-					Include sharps
-				</label>
-				{!blocked.ok && <p class="settings-note">{blocked.reason}</p>}
+				{rangeShown(settings) && (
+					<>
+						<label>
+							Lowest note
+							<select
+								value={settings.lowest}
+								onChange={(e) =>
+									onChange({
+										...settings,
+										lowest: Number(e.currentTarget.value) as Pitch,
+									})
+								}
+							>
+								{lowestOptions(instrument, settings).map((p) => (
+									<option key={p} value={p}>
+										{formatPitch(p)}
+									</option>
+								))}
+							</select>
+						</label>
+						<label>
+							Highest note
+							<select
+								value={settings.highest}
+								onChange={(e) =>
+									onChange({
+										...settings,
+										highest: Number(e.currentTarget.value) as Pitch,
+									})
+								}
+							>
+								{highestOptions(instrument, settings).map((p) => (
+									<option key={p} value={p}>
+										{formatPitch(p)}
+									</option>
+								))}
+							</select>
+						</label>
+						<label>
+							<input
+								type="checkbox"
+								checked={settings.includeSharps}
+								disabled={sharpsLocked}
+								onChange={(e) => {
+									const result = setIncludeSharps(
+										settings,
+										e.currentTarget.checked,
+									);
+									if (result.ok) onChange(result.settings);
+								}}
+							/>
+							Include sharps
+						</label>
+						{!blocked.ok && <p class="settings-note">{blocked.reason}</p>}
+					</>
+				)}
 				<label>
 					Reveal delay (seconds)
 					<input
@@ -406,21 +448,28 @@ export function Settings({
 				</label>
 				<Help control="advanceDelay" />
 				{advanceRejection && <p class="settings-note">{advanceRejection}</p>}
-				<label>
-					<input
-						type="checkbox"
-						checked={settings.smartSampling}
-						aria-describedby={helpId("smartSampling")}
-						disabled={smartSamplingDisabled(settings)}
-						onChange={(e) =>
-							onChange({ ...settings, smartSampling: e.currentTarget.checked })
-						}
-					/>
-					Use smart sampling
-				</label>
-				<Help control="smartSampling" />
-				{smartSamplingNote(settings) !== null && (
-					<p class="settings-note">{smartSamplingNote(settings)}</p>
+				{smartSamplingShown(settings) && (
+					<>
+						<label>
+							<input
+								type="checkbox"
+								checked={settings.smartSampling}
+								aria-describedby={helpId("smartSampling")}
+								disabled={smartSamplingDisabled(settings)}
+								onChange={(e) =>
+									onChange({
+										...settings,
+										smartSampling: e.currentTarget.checked,
+									})
+								}
+							/>
+							Use smart sampling
+						</label>
+						<Help control="smartSampling" />
+						{smartSamplingNote(settings) !== null && (
+							<p class="settings-note">{smartSamplingNote(settings)}</p>
+						)}
+					</>
 				)}
 				<button
 					type="button"

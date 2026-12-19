@@ -5,6 +5,7 @@ import {
 	type Pitch,
 	parsePitch,
 	pitchesInRange,
+	spellPitch,
 	toFrequency,
 	transpose,
 } from "../../src/core/pitch";
@@ -115,5 +116,45 @@ describe("toFrequency", () => {
 			expect(Number.isFinite(f) && f > 0).toBe(true);
 			if (i > 0) expect(f).toBeGreaterThan(freqs[i - 1] as number);
 		}
+	});
+});
+
+describe("spellPitch (F21-S03)", () => {
+	test("all twelve names in flats", () => {
+		const flats = [
+			"C",
+			"D♭",
+			"D",
+			"E♭",
+			"E",
+			"F",
+			"G♭",
+			"G",
+			"A♭",
+			"A",
+			"B♭",
+			"B",
+		];
+		for (let i = 0; i < 12; i++) {
+			expect(spellPitch((60 + i) as Pitch, "flats")).toBe(`${flats[i]}4`);
+		}
+	});
+
+	test("sharps equal formatPitch for every pitch", () => {
+		for (let p = 0; p <= 127; p++) {
+			expect(spellPitch(p as Pitch, "sharps")).toBe(formatPitch(p as Pitch));
+		}
+	});
+
+	test("B natural is B in both, and the octave follows the pitch (AC5)", () => {
+		expect(spellPitch(pitch("B4"), "flats")).toBe("B4");
+		expect(spellPitch(pitch("B4"), "sharps")).toBe("B4");
+		expect(spellPitch(pitch("A♯4"), "flats")).toBe("B♭4");
+		expect(spellPitch(pitch("A♯4"), "sharps")).toBe("A♯4");
+	});
+
+	test("parsePitch still reads sharps only (AC6)", () => {
+		expect(parsePitch("B♭4")).toBeNull();
+		expect(parsePitch("A♯4")).not.toBeNull();
 	});
 });
