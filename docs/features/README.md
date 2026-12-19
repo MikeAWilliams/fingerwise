@@ -36,7 +36,7 @@ Use the templates in [`../templates/`](../templates/). Stories are durable specs
 | 17  | Load a song file               | done          |
 | 18  | Retry and tempo                | done          |
 | 19  | Tuner mode                     | done          |
-| 20  | Clearer settings               | designed      |
+| 20  | Clearer settings               | done          |
 | 21  | Flashcard orders               | designed      |
 | 22  | Flat cards                     | designed      |
 
