@@ -227,10 +227,35 @@ describe("flat cards (F22-S01)", () => {
 		expect(cards.every((c) => isNatural(c.pitch))).toBe(true);
 	});
 
-	test("Up and down still spells every card with sharps until S02", () => {
-		const s: Settings = { ...base, order: "up-down" };
-		const cards = dealCards(s, 10);
-		expect(cards.every((c) => c.spelling === "sharps")).toBe(true);
+	test("Up and down climbs in sharps and comes down in flats, two turns (F22-S02 AC1, AC2)", () => {
+		const s: Settings = {
+			...base,
+			order: "up-down",
+			lowest: p("A4"),
+			highest: p("B4"),
+		};
+		const cards = dealCards(s, 8).map((c) => `${c.pitch}:${c.spelling}`);
+		const turn = [
+			`${p("A4")}:sharps`,
+			`${p("A♯4")}:sharps`,
+			`${p("B4")}:sharps`,
+			`${p("A♯4")}:flats`,
+		];
+		expect(cards).toEqual([...turn, ...turn]);
+	});
+
+	test("Up and down with the box unticked is naturals, all sharps (F22-S02 AC3)", () => {
+		const s: Settings = {
+			...base,
+			order: "up-down",
+			lowest: p("A4"),
+			highest: p("C5"),
+			includeSharps: false,
+		};
+		const turn = [p("A4"), p("B4"), p("C5"), p("B4")];
+		expect(dealCards(s, 8)).toEqual(
+			[...turn, ...turn].map((pitch) => ({ pitch, spelling: "sharps" })),
+		);
 	});
 
 	test("flashcardStaff for a flat card outside Scale has flats and key C (AC4)", () => {

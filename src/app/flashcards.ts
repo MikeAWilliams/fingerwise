@@ -6,6 +6,7 @@ import {
 	type ScaleId,
 	scaleNotes,
 	upAndDown,
+	upAndDownCards,
 } from "../core/drill";
 import type { Instrument } from "../core/instrument";
 import type { Pitch, Spelling } from "../core/pitch";
@@ -32,7 +33,7 @@ export function poolFor(settings: Settings, instrument: Instrument): Pitch[] {
  * Where Flashcards takes its next card from: a scale up and back, the pool up and back,
  * else by need when smart sampling applies, else at random. `scores` is read on every draw.
  * A scale never touches the pool, so the range and sharps do not affect it; its cards are
- * spelled from its key. Up and down keeps sharps until it learns flats.
+ * spelled from its key. Up and down climbs in sharps and comes down in flats.
  */
 export function flashcardSource(
 	settings: Settings,
@@ -50,11 +51,7 @@ export function flashcardSource(
 	}
 	const pitches = poolFor(settings, instrument);
 	if (settings.order === "up-down") {
-		return sequenceSource(
-			upAndDown(pitches).map(
-				(pitch): DrillCard => ({ pitch, spelling: "sharps" }),
-			),
-		);
+		return sequenceSource(upAndDownCards(pitches));
 	}
 	const pool = cardPool(pitches);
 	if (smartSamplingApplies(settings)) return needSource(pool, scores, random);

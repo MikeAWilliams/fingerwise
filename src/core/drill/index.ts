@@ -134,6 +134,29 @@ export function upAndDown(ascending: readonly Pitch[]): Pitch[] {
 	return [...ascending, ...ascending.slice(1, -1).reverse()];
 }
 
+/**
+ * One turn of an up-and-down run as cards: the shape of `upAndDown`, with black keys spelled
+ * `"flats"` after the top note and `"sharps"` up to and including it. Naturals are always
+ * `"sharps"`. The bottom note opens the turn and the top note ends the climb, so both ends of
+ * a black-key range are sharps. Throws `DrillError` for an empty list.
+ */
+export function upAndDownCards(ascending: readonly Pitch[]): DrillCard[] {
+	if (ascending.length === 0) throw new DrillError("the pool is empty");
+	const up = ascending.map(
+		(pitch): DrillCard => ({ pitch, spelling: "sharps" }),
+	);
+	const down = ascending
+		.slice(1, -1)
+		.reverse()
+		.map(
+			(pitch): DrillCard => ({
+				pitch,
+				spelling: isNatural(pitch) ? "sharps" : "flats",
+			}),
+		);
+	return [...up, ...down];
+}
+
 /** The scales Flashcards can run, as pitches only: no key signature and no label. */
 export type ScaleId =
 	| "c-major"

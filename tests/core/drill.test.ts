@@ -14,6 +14,7 @@ import {
 	type ScaleId,
 	scaleNotes,
 	upAndDown,
+	upAndDownCards,
 } from "../../src/core/drill";
 import drillSource from "../../src/core/drill/index.ts?raw";
 import { loadInstrument } from "../../src/core/instrument";
@@ -285,6 +286,76 @@ describe("drawWeighted (F06-S01 AC6 to AC8)", () => {
 				).toBe(drawCard(pool, previous, () => r));
 			}
 		}
+	});
+});
+
+describe("upAndDownCards (F22-S02)", () => {
+	const spelled = (cards: DrillCard[]) =>
+		cards.map((c) => `${formatPitch(c.pitch)}:${c.spelling[0]}`);
+
+	test("AC1: A4, A♯4, B4 gives A, A♯, B, B♭", () => {
+		const turn = upAndDownCards([pitch("A4"), pitch("A♯4"), pitch("B4")]);
+		expect(spelled(turn)).toEqual(["A4:s", "A♯4:s", "B4:s", "A♯4:f"]);
+	});
+
+	test("AC2: black keys at both ends are played once per turn, as sharps", () => {
+		const turn = upAndDownCards([
+			pitch("A♯3"),
+			pitch("B3"),
+			pitch("C4"),
+			pitch("C♯4"),
+		]);
+		expect(spelled(turn)).toEqual([
+			"A♯3:s",
+			"B3:s",
+			"C4:s",
+			"C♯4:s",
+			"C4:s",
+			"B3:s",
+		]);
+		expect(turn.filter((c) => c.pitch === pitch("A♯3"))).toHaveLength(1);
+		expect(turn.filter((c) => c.pitch === pitch("C♯4"))).toHaveLength(1);
+	});
+
+	test("AC3: naturals only equals upAndDown, every card sharps", () => {
+		const pool = buildPool(instrument, {
+			...fullRange(instrument),
+			includeSharps: false,
+		});
+		const turn = upAndDownCards(pool);
+		expect(turn.map((c) => c.pitch)).toEqual(upAndDown(pool));
+		expect(turn.every((c) => c.spelling === "sharps")).toBe(true);
+	});
+
+	test("the full range has the pitches of upAndDown, flats only on the way down", () => {
+		const pool = buildPool(instrument, {
+			...fullRange(instrument),
+			includeSharps: true,
+		});
+		const turn = upAndDownCards(pool);
+		expect(turn.map((c) => c.pitch)).toEqual(upAndDown(pool));
+		expect(
+			turn.slice(0, pool.length).every((c) => c.spelling === "sharps"),
+		).toBe(true);
+		expect(
+			turn
+				.slice(pool.length)
+				.every((c) => c.spelling === (isNatural(c.pitch) ? "sharps" : "flats")),
+		).toBe(true);
+	});
+
+	test("one and two notes", () => {
+		expect(upAndDownCards([pitch("C♯4")])).toEqual([
+			{ pitch: pitch("C♯4"), spelling: "sharps" },
+		]);
+		expect(spelled(upAndDownCards([pitch("C4"), pitch("C♯4")]))).toEqual([
+			"C4:s",
+			"C♯4:s",
+		]);
+	});
+
+	test("an empty list throws DrillError", () => {
+		expect(() => upAndDownCards([])).toThrow(DrillError);
 	});
 });
 
