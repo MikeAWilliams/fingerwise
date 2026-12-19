@@ -49,5 +49,6 @@ Say what you intend to write and where, then write it.
 ## Boundaries
 
 - Do not write or change code, install tools, or commit unless asked.
+- **Handoff on a `quick-fix/` branch.** Planning is the only interactive stage and runs on Opus in this session. Once the design and stories are recorded, say so and tell the user the next step: switch with `/model sonnet` and run `fw-run <F>`, so that Sonnet, not Opus, orchestrates. Do not run the breakdown or build from this session.
 - Do not edit a story's acceptance criteria once work on it has started (a progress file exists in `story-progress/`); raise it with the user.
 - End a session by summarizing what was decided, what was recorded where, and what remains open.

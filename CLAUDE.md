@@ -11,24 +11,38 @@ fingerwise is a browser-based flashcard drill for 12-hole ocarina fingerings. Th
 - `data/instruments/`: instrument definitions as JSON.
 - `docs/templates/`: use these when creating features, stories, ADRs, progress files.
 
-## Skills (in `.claude/skills/`)
+## Skills (in `.claude/skills/`) and agents (in `.claude/agents/`)
 
 | Skill               | Use                                                               | Style                         |
 | ------------------- | ----------------------------------------------------------------- | ----------------------------- |
 | `fw-plan`           | Think through and record ADRs, feature designs, stories.  | Dialog-heavy                  |
 | `fw-breakdown <F>`  | Turn all of a feature's stories into one checklist in `story-progress/`. | Checks assumptions, asks once |
-| `fw-execute <F>`    | Run the checklist, one commit per story.                          | Hands-off; user-invoked only  |
+| `fw-execute <F>`    | Run the checklist: one subagent and one commit per story, then the docs sweep. | Hands-off; user-invoked only  |
+| `fw-run <F>`        | Breakdown, execute and docs sweep in one go.                      | Hands-off; user-invoked only  |
+| `fw-accept`         | Commit the progress-file removal, push, PR, merge, back to `main`, clean up. | User-invoked only             |
+
+Agents: `fw-breakdowner`, `fw-implementer`, `fw-doc-sweeper`. See [ADR 0017](docs/architecture/decisions/0017-orchestrated-agents.md).
+
+## Model routing
+
+One orchestrating agent (Sonnet) dispatches subagents whose model is pinned in their files. Change an assignment here and in the agent file together.
+
+- Planning (`fw-plan`): Opus. Runs in the main session, which cannot switch itself: the user selects Opus with `/model` first.
+- Breakdown (`fw-breakdowner`): Opus.
+- Orchestration (`fw-run`, `fw-execute`): Sonnet.
+- Story execution (`fw-implementer`, one story per run): Sonnet.
+- Docs sweep (`fw-doc-sweeper`): Sonnet.
+- No automatic review or fix pass. When stuck, stop and ask the user.
 
 ## Workflow
 
-1. On a `plan/` branch, plan with `fw-plan`: feature design, then stories. Merge the branch to `main`.
-2. On a `feature/F<NN>-<slug>` branch, `fw-breakdown F<NN>` reads the feature design, all its stories and the module docs, and writes `story-progress/F<NN>.md`: one section per story, each a checklist of how, referring to the story's `AC` numbers instead of copying text.
-3. `fw-execute F<NN>` on the same branch implements one story at a time, in order, running checks and committing after each. It stops and reports instead of guessing.
+1. Plan in dialog with `fw-plan` (Opus). Either on a `plan/` branch, which is merged to `main` with `fw-accept`, or on a `quick-fix/` branch together with the build.
+2. On a `feature/F<NN>-<slug>` branch, `fw-run F<NN>` has Opus break the feature down into `story-progress/F<NN>.md` (one section per story, each a checklist of how, referring to `AC` numbers instead of copying text), then Sonnet implements one story at a time, in order, running checks and committing after each, with no interaction. It stops and asks for help instead of guessing.
+3. On a `quick-fix/` branch, planning stays interactive on Opus. When planning is done, the user switches the session with `/model sonnet` and runs `fw-run F<NN>`, which continues without interaction.
 4. When code lands, the matching `docs/architecture/modules/` doc is updated in the same commit.
-5. After the last story, verify each story's acceptance criteria. Stop for the user's acceptance.
-6. After acceptance, delete the progress file in the final commit before merge. Move anything durable into architecture docs or an ADR first.
-
-A `quick-fix/` branch runs the same steps on one branch: step 1 is not merged first, and steps 2 to 6 follow on that branch (see [Branches](#branches)).
+5. The last task of any development is a docs sweep (`fw-doc-sweeper`): architecture docs, README, feature index, glossary and ADR index brought up to date in one commit.
+6. The orchestrator reports and stops. The user accepts by trying the app.
+7. `fw-accept` then deletes the progress file in a final commit (anything durable already moved into architecture docs or an ADR), pushes, merges the PR, returns to `main`, pulls and deletes the local branch.
 
 ## Branches
 
@@ -50,7 +64,7 @@ A `quick-fix/` branch runs the same steps on one branch: step 1 is not merged fi
 - Do not mix kinds. Planning changes found while building a story go on a separate `plan/` branch; stop and tell the user.
 - `quick-fix/` is the one exception to "do not mix kinds": the user chooses it per feature. It only puts planning and building on one branch; the workflow is the normal one. `fw-plan` writes the design, stories and any ADR first, then `fw-breakdown` and `fw-execute` run on the same branch, with the progress file. The branch takes the feature's `<slug>` without its ID, so `docs/features/17-load-abc-song-file/` gives `quick-fix/load-abc-song-file`.
 - The progress file lives only on its `feature/` or `quick-fix/` branch and is deleted before that branch merges.
-- Never push, merge, or delete branches unless asked.
+- Never push, merge, or delete branches unless asked. Typing `fw-accept` is that ask, for the current branch only.
 
 ## Rules
 
@@ -64,7 +78,7 @@ A `quick-fix/` branch runs the same steps on one branch: step 1 is not merged fi
 - `make verify` (lint, type-check, tests, build) must pass before any commit. Biome does not touch Markdown or `.claude/`; do not run formatters over them.
 - `src/core/` imports no framework or browser APIs, and `src/` never uses Bun-specific APIs.
 - `README.md` describes the app as built: keep its intro and Modes section current when a feature adds or changes a mode or major capability, in the same commit as the code. It need not list every feature.
-- Do not commit unless asked. Running `fw-execute` counts as asking: it commits locally on a `feature/` or `quick-fix/` branch, never on `main`, and never pushes.
+- Do not commit unless asked. Running `fw-run` or `fw-execute` counts as asking: it commits locally on a `feature/` or `quick-fix/` branch, never on `main`, and never pushes.
 
 ## Conventions
 
