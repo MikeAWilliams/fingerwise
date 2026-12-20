@@ -70,11 +70,11 @@ describe("pickTextFile (F17-S02)", () => {
 		).rejects.toThrow("blocked");
 	});
 
-	test("without showOpenFilePicker a file input for .abc and .txt is used (AC12)", async () => {
+	test("without showOpenFilePicker an unfiltered file input is used (AC12; no accept, as Android greys out .abc)", async () => {
 		const { input, fire } = fakeInput();
 		const picked = pickTextFile({}, () => input);
 		expect(input.type).toBe("file");
-		expect(input.accept).toBe(".abc,.txt");
+		expect(input.accept).toBe("");
 		expect(input.clicked).toBe(1);
 		input.files = [file];
 		fire("change");
