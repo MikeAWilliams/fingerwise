@@ -68,7 +68,8 @@ export async function pickTextFile(
 	}
 	const input = makeInput();
 	input.type = "file";
-	input.accept = ".abc,.txt";
+	// No `accept`: Android's picker filters by MIME type and has none for `.abc`,
+	// so any filter greys those files out. A bad file is caught on load instead.
 	return new Promise((resolve) => {
 		input.addEventListener("change", () => resolve(input.files?.[0] ?? null), {
 			once: true,
