@@ -1,6 +1,7 @@
-import { Formatter, Renderer, type SVGContext } from "vexflow/bravura";
+import { Formatter } from "vexflow/bravura";
 import type { Pitch } from "../../core/pitch";
 import { buildNote, buildStave, noteLayout, type StaffOptions } from "./layout";
+import { createSurface } from "./surface";
 
 export {
 	beatRangeOnRows,
@@ -55,11 +56,7 @@ export function drawStaff(
 ): void {
 	// With no note, lay out the instrument's lowest pitch only to get the clef and key.
 	const layout = noteLayout(pitch ?? options.lowest, options);
-	element.replaceChildren();
-	const renderer = new Renderer(element, Renderer.Backends.SVG);
-	renderer.resize(WIDTH, HEIGHT);
-	const ctx = renderer.getContext() as SVGContext;
-	ctx.setViewBox(0, 0, WIDTH, HEIGHT);
+	const ctx = createSurface(element, WIDTH, HEIGHT);
 
 	const stave = buildStave(layout, 10, 30, WIDTH - 20);
 	stave.setContext(ctx).draw();
