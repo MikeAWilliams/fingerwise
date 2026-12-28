@@ -2,11 +2,9 @@ import {
 	Beam,
 	Dot,
 	Formatter,
-	Renderer,
 	Stave,
 	StaveNote,
 	StaveTie,
-	type SVGContext,
 } from "vexflow/bravura";
 import {
 	type Bar,
@@ -22,6 +20,7 @@ import {
 	noteLayout,
 	type StaffOptions,
 } from "./layout";
+import { createSurface } from "./surface";
 
 /** Width of a whole bar, not counting the clef and key signature that start a line. */
 export const BAR_WIDTH = 180;
@@ -196,11 +195,7 @@ export function drawSongLines(
 	const width = prefix + barsPerLine * BAR_WIDTH + 2 * MARGIN;
 	const height = songHeight(lines.length, strip);
 
-	element.replaceChildren();
-	const renderer = new Renderer(element, Renderer.Backends.SVG);
-	renderer.resize(width, height);
-	const ctx = renderer.getContext() as SVGContext;
-	ctx.setViewBox(0, 0, width, height);
+	const ctx = createSurface(element, width, height);
 
 	const barBeats = (meter.beats * 4) / meter.unit;
 	const groups = Beam.getDefaultBeamGroups(`${meter.beats}/${meter.unit}`);
